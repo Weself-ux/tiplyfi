@@ -24,14 +24,14 @@ import {
 import {
   bindOwner,
   encodeEnableBatch,
+  getAutosaveConfig,
   getRuleHash,
   newExpiry,
 } from "@/app/api/utils/autosave";
 
-const MAX_PCT = 50;
-
 export async function action({ request }) {
   try {
+    const cfg = getAutosaveConfig();
     const user = await validateSession(request);
     if (!user) {
       return Response.json({ error: "Not authenticated." }, { status: 401 });
@@ -46,9 +46,9 @@ export async function action({ request }) {
     }
 
     const { pct } = await request.json();
-    if (!Number.isInteger(pct) || pct < 1 || pct > MAX_PCT) {
+    if (!Number.isInteger(pct) || pct < cfg.minPct || pct > cfg.maxPct) {
       return Response.json(
-        { error: `Choose a save amount between 1% and ${MAX_PCT}%.` },
+        { error: `Choose a save amount between ${cfg.minPct}% and ${cfg.maxPct}%.` },
         { status: 400 },
       );
     }
@@ -87,13 +87,14 @@ export async function action({ request }) {
     }
 
     // Gate: the wallet must be able to pay its own gas. On Arc gas is USDC, and
-    // the enable transaction plus any lazy deployment come out of this balance.
+    // the enable transaction plus any lazy deployment come out of this balance
+    // (above Spine keeper's 0.10 USDC post-sweep reserve).
     const balances = await getWalletBalances(userToken, walletId);
     const usdc = balances.find((b) =>
       (b.token?.symbol || "").toUpperCase().startsWith("USDC"),
     );
     const usdcAmount = Number(usdc?.amount || 0);
-    if (usdcAmount < 0.5) {
+    if (usdcAmount < cfg.minGasUsdc) {
       return Response.json(
         {
           error:
@@ -143,16 +144,19 @@ export async function action({ request }) {
       );
     }
 
-    // Stash the pending intent so /confirm can finalise against it. Not enabled
-    // yet -- only the on-chain confirmation flips autosave_enabled.
+    // Stash the pending intent (including the exact unix-second expiry needed
+    // to reconstruct the PolicyExecutor.Rule tuple for spine-keeper). Not
+    // enabled yet -- only the on-chain confirmation flips autosave_enabled.
     await sql(
       `UPDATE users
-          SET autosave_pct = $1, autosave_rule_hash = $2
-        WHERE id = $3`,
-      [pct, ruleHash, user.id],
+          SET autosave_pct = $1,
+              autosave_rule_hash = $2,
+              autosave_expiry = $3
+        WHERE id = $4`,
+      [pct, ruleHash, expiry, user.id],
     );
 
-    return Response.json({ challengeId, pct, salt });
+    return Response.json({ challengeId, pct, salt, expiry });
   } catch (err) {
     console.error("[autosave/enable]", err);
     return Response.json(

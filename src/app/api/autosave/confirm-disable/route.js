@@ -31,11 +31,13 @@ export async function action({ request }) {
       );
     }
 
-    // Clear the flag and the hash. The salt is left as-is -- a future enable
-    // increments it, so re-enabling never collides with this revoked rule.
+    // Clear the flag, hash, and expiry. The salt is left as-is -- a future
+    // enable increments it, so re-enabling never collides with this revoked rule.
     await sql(
       `UPDATE users
-          SET autosave_enabled = false, autosave_rule_hash = NULL
+          SET autosave_enabled = false,
+              autosave_rule_hash = NULL,
+              autosave_expiry = NULL
         WHERE id = $1`,
       [user.id],
     );

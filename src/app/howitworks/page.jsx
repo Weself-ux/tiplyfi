@@ -1,7 +1,5 @@
 import { ArrowRight, Check } from "lucide-react";
-import Atmosphere from "../../utils/Atmosphere";
 import Logo from "../../utils/Logo";
-import SectionBg from "../../utils/SectionBg";
 
 const CREATOR_STEPS = [
   {
@@ -41,62 +39,64 @@ const FAN_STEPS = [
 
 export default function HowItWorks() {
   return (
-    <Atmosphere>
-      <nav className="max-w-[1000px] mx-auto px-6 h-20 flex items-center justify-between">
-        <button onClick={() => (window.location.href = "/")}>
-          <Logo size={30} showWord className="text-white" />
-        </button>
-        <button
-          onClick={() => (window.location.href = "/signup")}
-          className="btn-primary text-sm font-semibold px-5 py-2.5 rounded-full"
-        >
-          Get your link
-        </button>
-      </nav>
+    <div className="min-h-screen overflow-x-hidden">
+      {/* ── Zone 1: Nav + Header + For you (Ash) ────────────────── */}
+      <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
+        <nav className="max-w-[1000px] mx-auto px-6 h-20 flex items-center justify-between gap-4">
+          <button onClick={() => (window.location.href = "/")}>
+            <Logo size={30} showWord className="text-white" />
+          </button>
+          <button
+            onClick={() => (window.location.href = "/signup")}
+            className="btn-primary btn-black text-sm font-semibold px-5 py-2.5 rounded-full whitespace-nowrap"
+          >
+            Get your link
+          </button>
+        </nav>
 
-      <div className="max-w-[1000px] mx-auto px-6 pt-12 pb-24">
-        <p className="eyebrow text-[var(--violet-lo)] rise" style={{ "--d": "0.1s" }}>
-          How it works
-        </p>
-        <h1
-          className="display-xl text-white text-[clamp(2.4rem,5.2vw,4rem)] mt-5 max-w-[720px] rise"
-          style={{ "--d": "0.2s" }}
-        >
-          Payments without the payment company.
-        </h1>
-        <p
-          className="text-[var(--muted)] text-[17px] leading-relaxed mt-6 max-w-[520px] rise"
-          style={{ "--d": "0.3s" }}
-        >
-          Tiplyfi isn't a middleman holding your earnings until payout day.
-          Money goes from your supporter to you, and a contract takes our 6%
-          on the way past.
-        </p>
+        <div className="max-w-[1000px] mx-auto px-6 pt-12 pb-20">
+          <p className="eyebrow text-[var(--violet-lo)] rise" style={{ "--d": "0.1s" }}>
+            How it works
+          </p>
+          <h1
+            className="display-xl text-white text-[clamp(2.4rem,5.2vw,4rem)] mt-5 max-w-[720px] rise"
+            style={{ "--d": "0.2s" }}
+          >
+            Payments without the payment company.
+          </h1>
+          <p
+            className="text-[var(--muted)] text-[17px] leading-relaxed mt-6 max-w-[520px] rise"
+            style={{ "--d": "0.3s" }}
+          >
+            Tiplyfi isn't a middleman holding your earnings until payout day.
+            Money goes from your supporter to you.
+          </p>
 
-        {/* Creator */}
-        <section className="relative mt-20">
-          <SectionBg tone="violet" position="right" />
-          <p className="eyebrow text-[var(--muted)] mb-6">For you</p>
-          <div className="grid md:grid-cols-3 gap-5">
-            {CREATOR_STEPS.map((s) => (
-              <div key={s.n} className="glass glass-lit rounded-2xl p-7">
-                <span className="font-mono-t text-xs text-[var(--violet-lo)]">
-                  {s.n}
-                </span>
-                <h3 className="display-md text-white text-[18px] mt-4 mb-2">
-                  {s.t}
-                </h3>
-                <p className="text-sm text-[var(--muted)] leading-relaxed">
-                  {s.d}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
+          {/* Creator */}
+          <section className="relative mt-20">
+            <p className="eyebrow text-[var(--muted)] mb-6">For you</p>
+            <div className="grid md:grid-cols-3 gap-5">
+              {CREATOR_STEPS.map((s) => (
+                <div key={s.n} className="glass glass-lit rounded-2xl p-7">
+                  <span className="font-mono-t text-xs text-[var(--violet-lo)]">
+                    {s.n}
+                  </span>
+                  <h3 className="display-md text-white text-[18px] mt-4 mb-2">
+                    {s.t}
+                  </h3>
+                  <p className="text-sm text-[var(--muted)] leading-relaxed">
+                    {s.d}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
 
-        {/* Supporter */}
-        <section className="relative mt-16">
-          <SectionBg tone="azure" position="left" />
+      {/* ── Zone 2: For your supporters (Purple) ────────────────── */}
+      <div className="light-zone" style={{ background: "var(--zone-purple)" }}>
+        <section className="max-w-[1000px] mx-auto px-6 py-20">
           <p className="eyebrow text-[var(--muted)] mb-6">For your supporters</p>
           <div className="grid md:grid-cols-3 gap-5">
             {FAN_STEPS.map((s) => (
@@ -112,10 +112,11 @@ export default function HowItWorks() {
             ))}
           </div>
         </section>
+      </div>
 
-        {/* Under the hood */}
-        <section className="relative mt-20 grid lg:grid-cols-[42%_58%] gap-14 items-start">
-          <SectionBg tone="settle" position="full" />
+      {/* ── Zone 3: Under the hood (Ash) ────────────────────────── */}
+      <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
+        <section className="max-w-[1000px] mx-auto px-6 py-20 grid lg:grid-cols-[42%_58%] gap-14 items-start">
           <div>
             <p className="eyebrow text-[var(--muted)] mb-5">Under the hood</p>
             <h2 className="display-lg text-white text-[clamp(1.7rem,3.2vw,2.4rem)]">
@@ -132,7 +133,11 @@ export default function HowItWorks() {
             {[
               ["Supporter sends", "$5.00", "from their wallet"],
               ["You receive", "$4.70", "straight to your address"],
-              ["Tiplyfi takes", "$0.30", "6%, capped at 10% in code"],
+              [
+                "Tiplyfi fee",
+                "$0.30",
+                "6% of your net tip (when absorbed); 10% cap excludes optional 2% fan tip",
+              ],
             ].map(([k, v, note], i) => (
               <div
                 key={k}
@@ -145,7 +150,7 @@ export default function HowItWorks() {
                   <p className="text-xs text-[var(--muted)] mt-0.5">{note}</p>
                 </div>
                 <span
-                  className={`font-mono-t text-[17px] ${i === 1 ? "text-settle" : "text-white"}`}
+                  className={`font-mono-t text-[17px] flex-shrink-0 ${i === 1 ? "text-settle" : "text-white"}`}
                 >
                   {v}
                 </span>
@@ -161,15 +166,17 @@ export default function HowItWorks() {
             </div>
           </div>
         </section>
+      </div>
 
-        {/* Guarantees */}
-        <section className="mt-20">
+      {/* ── Zone 4: What we can't do (Light Blue) ───────────────── */}
+      <div className="light-zone" style={{ background: "var(--zone-blue)" }}>
+        <section className="max-w-[1000px] mx-auto px-6 py-20">
           <p className="eyebrow text-[var(--muted)] mb-6">What we can't do</p>
           <div className="grid sm:grid-cols-3 gap-5">
             {[
               "Take money out of your wallet",
               "Change the rules after the fact",
-              "Raise the fee above 10%",
+              "Raise the platform fee above 10% (optional fan gifts stay separate)",
             ].map((t) => (
               <div key={t} className="glass rounded-2xl p-6 flex items-start gap-3">
                 <Check size={15} className="text-settle mt-0.5 flex-shrink-0" />
@@ -182,37 +189,40 @@ export default function HowItWorks() {
             let us do any of them, and it can't be upgraded to add one.
           </p>
         </section>
+      </div>
 
-        <section className="mt-24 text-center">
+      {/* ── Zone 5: Ready + Footer (Ash) ────────────────────────── */}
+      <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
+        <section className="max-w-[1000px] mx-auto px-6 py-24 text-center">
           <h2 className="display-lg text-white text-[clamp(1.8rem,4vw,2.8rem)]">
             Ready when you are.
           </h2>
           <button
             onClick={() => (window.location.href = "/signup")}
-            className="btn-primary text-[15px] font-bold px-9 py-4 rounded-full inline-flex items-center gap-2 mt-8"
+            className="btn-primary btn-black text-[15px] font-bold px-9 py-4 rounded-full inline-flex items-center gap-2 mt-8"
           >
             Get your link <ArrowRight size={17} />
           </button>
         </section>
-      </div>
 
-      <footer className="border-t border-[var(--line)]">
-        <div className="max-w-[1000px] mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span
-              className="w-1.5 h-1.5 rounded-full settle-pulse"
-              style={{ background: "var(--settle)" }}
-            />
-            <span className="font-mono-t text-[11px] text-settle">
-              Live on Arc Testnet
+        <footer className="border-t border-[var(--line)]">
+          <div className="max-w-[1000px] mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span
+                className="w-1.5 h-1.5 rounded-full settle-pulse"
+                style={{ background: "var(--settle)" }}
+              />
+              <span className="font-mono-t text-[11px] text-settle">
+                Live on Arc Testnet — test USDC with no real value
+              </span>
+            </div>
+            <span className="font-mono-t text-[11px] text-[rgba(139,138,165,0.6)]">
+              Built on Arc &amp; Circle
             </span>
           </div>
-          <span className="font-mono-t text-[11px] text-[rgba(139,138,165,0.6)]">
-            Built on Arc &amp; Circle
-          </span>
-        </div>
-      </footer>
-    </Atmosphere>
+        </footer>
+      </div>
+    </div>
   );
 }
 

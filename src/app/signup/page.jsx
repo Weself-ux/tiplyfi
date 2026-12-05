@@ -151,8 +151,8 @@ export default function SignupPage() {
 
   async function handleCreate() {
     const clean = username.toLowerCase().trim();
-    if (clean.length < 3) {
-      setError("Usernames need at least 3 characters.");
+    if (clean.length < 5) {
+      setError("Usernames need at least 5 characters.");
       return;
     }
     setError("");
@@ -328,12 +328,12 @@ export default function SignupPage() {
                 TikTok, X, wherever they found you.
               </p>
               <p className="text-xs text-[rgba(139,138,165,0.7)] mb-6">
-                Letters, numbers and underscores. This can't be changed later.
+                At least 5 characters — letters, numbers and underscores. This can't be changed later.
               </p>
 
               <button
                 onClick={handleCreate}
-                disabled={busy || username.length < 3}
+                disabled={busy || username.length < 5}
                 className="btn-primary w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold disabled:opacity-40"
               >
                 {busy ? (

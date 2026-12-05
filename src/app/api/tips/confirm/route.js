@@ -68,9 +68,15 @@ export async function action({ request }) {
       `UPDATE tips
          SET tx_hash = $1,
              status = 'confirmed',
-             tipper_address = COALESCE(tipper_address, $2)
-       WHERE id = $3`,
-      [txHash, verification.from || null, tip.id],
+             tipper_address = COALESCE(tipper_address, $2),
+             log_index = $3
+       WHERE id = $4`,
+      [
+        txHash,
+        verification.from || null,
+        verification.logIndex ?? 0,
+        tip.id,
+      ],
     );
 
     await recordTipEvents({

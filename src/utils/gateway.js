@@ -18,7 +18,7 @@
 
 import { UnifiedBalanceKit } from "@circle-fin/unified-balance-kit";
 import { createViemAdapterFromProvider } from "@circle-fin/adapter-viem-v2";
-import { ensureChain } from "./chainSwitch";
+import { ensureArcChain, ensureChain } from "./chainSwitch";
 
 // Testnet chains a fan can deposit USDC from, into their unified balance. EVM
 // only -- these pair with an injected browser wallet. Solana needs a different
@@ -151,6 +151,9 @@ export async function spendToArc({
   }
 
   const step = (s) => typeof onStep === "function" && onStep(s);
+  step("Switching your wallet to Arc Testnet...");
+  await ensureArcChain(provider);
+
   step("Preparing your wallet...");
   const adapter = await createViemAdapterFromProvider({ provider });
 

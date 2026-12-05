@@ -41,7 +41,9 @@ export default function LiveStreamToggle() {
       <div>
         <p className="text-sm text-[#111827] font-medium">Live stream mode</p>
         <p className="text-xs text-[#9CA3AF] mt-0.5">
-          {enabled ? "On — flagged for overlay tools" : "Off"}
+          {enabled
+            ? "On — status saved (overlay & alert webhooks coming soon)"
+            : "Off (status flag only; overlay alerts coming soon)"}
         </p>
       </div>
       <button

@@ -35,7 +35,7 @@ export const ARC_CONFIG = {
   chainId: 5042002,
   chainIdHex: "0x4CEF52",
   chainName: "Arc Testnet",
-  rpcUrl: process.env.ARC_RPC_URL || "https://rpc.testnet.arc.network",
+  rpcUrl: process.env.ARC_RPC_URL || "https://rpc.testnet.arc.io",
   explorerUrl: "https://testnet.arcscan.app",
   nativeCurrency: {
     name: "USDC",
@@ -182,6 +182,9 @@ export async function verifyArcTransaction(
       return { valid: false, reason: "Transaction amount does not match." };
     }
 
+    const logIndex =
+      log.logIndex != null ? parseInt(log.logIndex, 16) : 0;
+
     return {
       valid: true,
       from: ev.tipper,
@@ -190,6 +193,7 @@ export async function verifyArcTransaction(
       grossUsdc: grossUsdc.toString(),
       feeUsdc: parseFloat(weiToUsdc(ev.feeAmount.toString())).toString(),
       messageHash: ev.messageHash,
+      logIndex: Number.isNaN(logIndex) ? 0 : logIndex,
       routed: true,
     };
   }
@@ -211,6 +215,7 @@ export async function verifyArcTransaction(
     amountUsdc: actualUsdc.toString(),
     grossUsdc: actualUsdc.toString(),
     feeUsdc: "0",
+    logIndex: 0,
     routed: false,
   };
 }

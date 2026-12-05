@@ -58,6 +58,13 @@ const CHAINS = {
     rpcUrls: ["https://sepolia.unichain.org"],
     blockExplorerUrls: ["https://sepolia.uniscan.xyz"],
   },
+  Arc_Testnet: {
+    chainId: "0x4CEF52",
+    chainName: "Arc Testnet",
+    nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 },
+    rpcUrls: ["https://rpc.testnet.arc.io"],
+    blockExplorerUrls: ["https://testnet.arcscan.app"],
+  },
 };
 
 /// Switches (or adds, on 4902) the wallet to `chainKey` before a Bridge Kit /
@@ -83,4 +90,10 @@ export async function ensureChain(provider, chainKey) {
       );
     }
   }
+}
+
+/// Switches (or adds, on 4902) the wallet to Arc Testnet before Gateway's
+/// spend mint or a TipRouter transaction.
+export async function ensureArcChain(provider) {
+  return ensureChain(provider, "Arc_Testnet");
 }

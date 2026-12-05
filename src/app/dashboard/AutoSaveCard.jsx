@@ -95,7 +95,9 @@ export default function AutoSaveCard() {
         throw new Error(c.error || "Couldn't confirm auto-save.");
       }
 
-      setStatus(`Auto-save on. ${pct}% of every tip now goes to savings.`);
+      setStatus(
+        `Auto-save rule active (${pct}% of net tips, up to 500 USDC/UTC day; keeps 0.10 USDC for Arc gas).`,
+      );
       refetch();
     } catch (err) {
       setStatus(err.message);
@@ -157,15 +159,17 @@ export default function AutoSaveCard() {
   return (
     <div>
       <p className="text-sm text-[#6B7280] mb-4">
-        Send a share of every tip straight to a savings vault on Arc. One
-        approval, non-custodial, and you can turn it off anytime.
+        Set a rule to route 10–50% of your net USDC tips into a vault you own
+        (up to 500 USDC/UTC day; 0.10 USDC stays in your wallet for Arc gas).
+        Non-custodial; turning it off takes one on-chain approval (requires USDC
+        gas). Testnet rules only while SafeMi sync verification completes.
       </p>
 
       {enabled ? (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg px-4 py-3">
             <span className="text-sm font-medium text-[#166534]">
-              On — saving {state.pct}% of each tip
+              On — routing {state.pct}% of net tips (500 USDC/UTC day cap)
             </span>
           </div>
           <button
@@ -186,7 +190,7 @@ export default function AutoSaveCard() {
       ) : (
         <div className="flex flex-col gap-4">
           <div>
-            <p className="text-xs text-[#6B7280] mb-2">Save this much of each tip</p>
+            <p className="text-xs text-[#6B7280] mb-2">Share of each net tip to save</p>
             <div className="grid grid-cols-3 gap-2">
               {PRESETS.map((p) => (
                 <button

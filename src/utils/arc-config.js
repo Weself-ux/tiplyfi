@@ -1,11 +1,13 @@
 // Arc Testnet Configuration — Frontend
 // CRITICAL: USDC is the gas token on Arc, NOT ETH
 
+import { ensureArcChain } from "./chainSwitch";
+
 export const ARC_TESTNET = {
   chainId: "0x4CEF52",
   chainName: "Arc Testnet",
   nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 },
-  rpcUrls: ["https://rpc.testnet.arc.network"],
+  rpcUrls: ["https://rpc.testnet.arc.io"],
   blockExplorerUrls: ["https://testnet.arcscan.app"],
 };
 
@@ -87,6 +89,10 @@ export async function tipViaRouter({
   if (!router) throw new Error("TipRouter is not configured.");
   const p = provider || window.ethereum;
   if (!p) throw new Error("No wallet connected.");
+
+  // After a cross-chain bridge or Gateway deposit the wallet may still sit on
+  // the source chain. Switch back to Arc before submitting the TipRouter tx.
+  await ensureArcChain(p);
 
   const { ethers } = await import("ethers");
   const iface = new ethers.Interface([

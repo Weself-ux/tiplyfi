@@ -23,6 +23,10 @@
   --line:       rgba(255, 255, 255, 0.08);
   --glass:      rgba(255, 255, 255, 0.045);
 
+  --zone-ash:   #F4F3F6;
+  --zone-purple:#EEE9FC;
+  --zone-blue:  #E4EFFC;
+
   --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
   --font-body:    'Instrument Sans', system-ui, sans-serif;
   --font-mono:    'JetBrains Mono', ui-monospace, monospace;
@@ -235,6 +239,76 @@
   .magnetic {
     transition: transform 0.4s var(--ease-out-expo);
     transform: translate(calc(var(--mx, 0) * 1px), calc(var(--my, 0) * 1px));
+  }
+
+  /* ── Zoned pastel bands: landing + how-it-works ────────────── */
+  .light-zone {
+    --muted: #52526B;
+    --line: rgba(11, 10, 26, 0.10);
+    --glass: rgba(255, 255, 255, 0.80);
+    --violet-lo: #6D28D9;
+    --settle: #059669;
+    color: #0B0A1A;
+  }
+  .light-zone .text-white { color: #0B0A1A; }
+  .light-zone .hover\:text-white:hover { color: #0B0A1A; }
+  .light-zone .text-settle { color: #059669; }
+  .light-zone .glass {
+    background: rgba(255, 255, 255, 0.84);
+    border-color: rgba(11, 10, 26, 0.09);
+    box-shadow: 0 1px 2px rgba(11, 10, 26, 0.04),
+                0 12px 32px -18px rgba(11, 10, 26, 0.14);
+  }
+  .light-zone .glass-lit::before {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.92) 30%,
+      rgba(255, 255, 255, 0.92) 70%,
+      transparent
+    );
+  }
+  .light-zone input::placeholder {
+    color: rgba(82, 82, 107, 0.55);
+  }
+  .light-zone [class*="text-[rgba(139,138,165"] {
+    color: #52526B;
+  }
+
+  /* Escape hatch for dark elements nested inside a light pastel band
+     (e.g. the black tip-card header banner). */
+  .light-zone .on-dark {
+    background: #0B0A1A;
+    color: #FFFFFF;
+  }
+  .light-zone .on-dark .text-white { color: #FFFFFF; }
+  .light-zone .on-dark .text-white\/65 { color: rgba(255, 255, 255, 0.68); }
+
+  /* Solid black primary CTAs on pastel surfaces. High specificity so source
+     order against .btn-primary never matters. */
+  .btn-primary.btn-black,
+  .light-zone .btn-primary.btn-black,
+  .btn-black {
+    background: #0B0A1A;
+    color: #FFFFFF;
+    box-shadow: 0 8px 24px -10px rgba(11, 10, 26, 0.55);
+    transition: transform 0.35s var(--ease-out-expo),
+                box-shadow 0.35s var(--ease-out-expo),
+                background-color 0.2s ease;
+  }
+  .btn-primary.btn-black:hover,
+  .light-zone .btn-primary.btn-black:hover,
+  .btn-black:hover {
+    background: #1F1D36;
+    color: #FFFFFF;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px -12px rgba(11, 10, 26, 0.65);
+    filter: none;
+  }
+  .btn-primary.btn-black:active,
+  .light-zone .btn-primary.btn-black:active,
+  .btn-black:active {
+    transform: translateY(0);
   }
 
 

@@ -313,7 +313,7 @@ export default function Dashboard() {
 
   function shareTo(platform) {
     const text = encodeURIComponent(
-      `You can support me directly here — it takes seconds and I keep 94% of it.`,
+      `Support my work directly in USDC — no supporter account needed and it lands in my wallet in seconds.`,
     );
     const url = encodeURIComponent(tipLink);
     const targets = {
@@ -420,7 +420,46 @@ export default function Dashboard() {
 
   async function handleClaimEscrow() {
     try {
+      const token = localStorage.getItem("tiplyfi_token");
+      const routerAddress = escrowData?.tipRouterAddress;
+      const isCircleWallet =
+        !escrowData?.walletType ||
+        String(escrowData.walletType).startsWith("circle");
+
+      if (isCircleWallet) {
+        const res = await fetch("/api/tips/escrow", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({}),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (data.expired) window.location.href = "/login";
+          throw new Error(data.error || "Could not start escrow claim.");
+        }
+
+        const { getCircleSession, executeChallenge, initSdk } = await import(
+          "../../utils/circleSdk"
+        );
+        const session = await getCircleSession();
+        const sdk = await initSdk(() => {});
+        await executeChallenge(sdk, {
+          challengeId: data.challengeId,
+          userToken: session.userToken,
+          encryptionKey: session.encryptionKey,
+        });
+        alert("Claim submitted. Your balance will update shortly.");
+        return;
+      }
+
+      if (!routerAddress) {
+        throw new Error("Escrow claim is temporarily unavailable.");
+      }
       const { connectWallet } = await import("../../utils/arc-config");
+      const { ensureArcChain } = await import("../../utils/chainSwitch");
       const { provider, address } = await connectWallet("metamask");
       if (address.toLowerCase() !== user.walletAddress.toLowerCase()) {
         alert(
@@ -428,6 +467,7 @@ export default function Dashboard() {
         );
         return;
       }
+      await ensureArcChain(provider);
       const { ethers } = await import("ethers");
       const iface = new ethers.Interface(["function withdraw()"]);
       await provider.request({
@@ -435,7 +475,7 @@ export default function Dashboard() {
         params: [
           {
             from: address,
-            to: import.meta.env.VITE_TIP_ROUTER_ADDRESS,
+            to: routerAddress,
             data: iface.encodeFunctionData("withdraw", []),
           },
         ],
@@ -507,9 +547,12 @@ export default function Dashboard() {
                   >
                     Settings
                   </a>
-                  <span className="block px-4 py-2 text-sm text-[#9CA3AF] cursor-default">
+                  <button
+                    onClick={() => window.open("mailto:support@tiplyfi.app", "_self")}
+                    className="w-full text-left px-4 py-2 text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                  >
                     Contact us
-                  </span>
+                  </button>
                   <div className="my-1 border-t border-[#F3F4F6]" />
                   <button
                     onClick={handleLogout}
@@ -543,8 +586,9 @@ export default function Dashboard() {
               </p>
               <p className="text-xs text-[#92400E]/80 mt-0.5">
                 {escrowData.count} tip{escrowData.count === 1 ? "" : "s"}{" "}
-                couldn't reach your wallet automatically. The funds are held
-                safely by the Tiplyfi contract — only you can withdraw them.
+                couldn't reach your wallet automatically. They are preserved
+                safely in the Tiplyfi contract until any wallet block or
+                transfer issue lifts — Tiplyfi can never claim them.
               </p>
             </div>
             <button
@@ -684,7 +728,7 @@ export default function Dashboard() {
             </div>
             <p className="text-xs text-[#9CA3AF] mt-3">
               For Instagram, TikTok and other social medias copy the link and paste it into your
-              bio — that's where it keeps working long after a post scrolls by.
+              bio.
             </p>
             <div className="hidden">
             </div>
@@ -1016,59 +1060,50 @@ export default function Dashboard() {
               </a>
             </div>
 
-            <div className="card p-6">
-              <h3 className="text-base font-semibold text-[#111827] mb-1">
-           
-              </h3>
-              <p className="text-sm text-[#6B7280] mb-4">
-                
-              </p>
-              
-              <SendUSDCForm walletAddress={user.walletAddress} username={user.username} />
+            <SendUSDCForm walletAddress={user.walletAddress} username={user.username} />
 
-              {withdrawalData?.withdrawals?.length > 0 && (
-                <div className="card p-6 mt-4">
-                  <h3 className="text-base font-semibold text-[#111827] mb-4">
-                    Withdrawals
-                  </h3>
-                  {withdrawalData.withdrawals.map((w) => (
-                    <div
-                      key={w.id}
-                      className="flex items-center justify-between py-3 border-b border-[#F3F4F6] last:border-0"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-mono-t text-sm text-[#111827]">
-                          {formatAddress(w.to_address)}
-                        </p>
-                        <p className="text-xs text-[#9CA3AF] mt-0.5">
-                          {formatDate(w.created_at)}
-                          {w.status !== "confirmed" && " · pending"}
-                        </p>
-                      </div>
-                      <div className="text-right flex-shrink-0 ml-4">
-                        <p className="stat-value text-sm text-[#111827]">
-                          −{Number(w.amount_usdc).toFixed(2)}
-                        </p>
-                        {w.tx_hash && (
-                          <button
-                            onClick={() =>
-                              window.open(
-                                `${ARC_EXPLORER}/tx/${w.tx_hash}`,
-                                "_blank",
-                                "noopener,noreferrer",
-                              )
-                            }
-                            className="text-[11px] text-[#7c3aed] hover:text-[#6d28d9] transition-colors"
-                          >
-                            View
-                          </button>
-                        )}
-                      </div>
+            {withdrawalData?.withdrawals?.length > 0 && (
+              <div className="card p-6">
+                <h3 className="text-base font-semibold text-[#111827] mb-4">
+                  Withdrawals
+                </h3>
+                {withdrawalData.withdrawals.map((w) => (
+                  <div
+                    key={w.id}
+                    className="flex items-center justify-between py-3 border-b border-[#F3F4F6] last:border-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-mono-t text-sm text-[#111827]">
+                        {formatAddress(w.to_address)}
+                      </p>
+                      <p className="text-xs text-[#9CA3AF] mt-0.5">
+                        {formatDate(w.created_at)}
+                        {w.status !== "confirmed" && " · pending"}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                    <div className="text-right flex-shrink-0 ml-4">
+                      <p className="stat-value text-sm text-[#111827]">
+                        −{Number(w.amount_usdc).toFixed(2)}
+                      </p>
+                      {w.tx_hash && (
+                        <button
+                          onClick={() =>
+                            window.open(
+                              `${ARC_EXPLORER}/tx/${w.tx_hash}`,
+                              "_blank",
+                              "noopener,noreferrer",
+                            )
+                          }
+                          className="text-[11px] text-[#7c3aed] hover:text-[#6d28d9] transition-colors"
+                        >
+                          View
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

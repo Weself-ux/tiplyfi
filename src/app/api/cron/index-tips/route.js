@@ -28,7 +28,14 @@ function word(data, i) {
   return d.slice(i * 64, (i + 1) * 64);
 }
 
-const weiToNumber = (hex) => Number(BigInt("0x" + hex)) / 1e18;
+export function weiToDecimal(hex) {
+  const clean = String(hex || "0").replace(/^0x/, "") || "0";
+  const wei = BigInt("0x" + clean);
+  const scale = 10n ** 18n;
+  const whole = wei / scale;
+  const frac = (wei % scale).toString().padStart(18, "0").replace(/0+$/, "");
+  return frac ? `${whole}.${frac}` : whole.toString();
+}
 
 export async function loader({ request }) {
   const secret = process.env.CRON_SECRET;
@@ -83,6 +90,8 @@ export async function loader({ request }) {
       // Be polite to the public endpoint.
       await new Promise((r) => setTimeout(r, 50));
 
+      let chunkFailed = false;
+
       for (const log of logs) {
         try {
           const topic = log.topics?.[0];
@@ -104,6 +113,26 @@ export async function loader({ request }) {
             if (existing.length > 0) {
               processed++;
               continue;
+            }
+
+            // Adopt a legacy confirmed row written with log_index = 0 before
+            // confirm started persisting the receipt's real logIndex, so the
+            // indexer heals it instead of inserting a duplicate row.
+            if (logIndex !== 0) {
+              const adopted = await sql(
+                `UPDATE tips
+                    SET log_index = $1
+                  WHERE tx_hash = $2
+                    AND log_index = 0
+                    AND lower(creator_address) = $3::text
+                    AND abs(coalesce(gross_usdc, amount_usdc) - $4::numeric) < 0.000001
+                  RETURNING id`,
+                [logIndex, log.transactionHash, creator, gross],
+              );
+              if (adopted.length > 0) {
+                processed++;
+                continue;
+              }
             }
 
             // Match a pending row first so the fan's message is preserved. Only
@@ -159,16 +188,30 @@ export async function loader({ request }) {
           }
 
           if (topic === TOPIC_ESCROWED) {
+            // TipEscrowed is a separate log emitted after Tipped, so its
+            // logIndex never matches Tipped's logIndex. Match by tx_hash and
+            // the escrowed recipient (creator) so a treasury-fee escrow does
+            // not falsely mark the creator's tip as escrowed.
+            const recipient = addrFromTopic(log.topics[1]);
             await sql(
-              "UPDATE tips SET payout_status = 'escrowed' WHERE tx_hash = $1 AND log_index = $2",
-              [log.transactionHash, logIndex],
+              `UPDATE tips
+                  SET payout_status = 'escrowed'
+                WHERE tx_hash = $1
+                  AND lower(creator_address) = $2`,
+              [log.transactionHash, recipient],
             );
             processed++;
           }
         } catch (logErr) {
-          // One bad log must not stall the whole run.
+          // Stop advancing the cursor on an unexpected per-log failure so the
+          // next cron run retries this chunk instead of silently skipping tips.
+          chunkFailed = true;
           errors.push(`${log.transactionHash}: ${logErr.message}`);
         }
+      }
+
+      if (chunkFailed) {
+        break;
       }
 
       cursor = to;

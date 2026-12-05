@@ -32,10 +32,17 @@ const LANGUAGES = [
   { code: "id", label: "Bahasa Indonesia" },
 ];
 
-function Section({ title, children }) {
+function Section({ title, badge, children }) {
   return (
     <div className="card p-6 mb-4">
-      <h2 className="text-base font-semibold text-[#111827] mb-4">{title}</h2>
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <h2 className="text-base font-semibold text-[#111827]">{title}</h2>
+        {badge && (
+          <span className="text-[10px] font-semibold text-[#92400E] bg-[#FEF3C7] border border-[#FDE68A] px-2 py-0.5 rounded uppercase tracking-wider flex-shrink-0">
+            {badge}
+          </span>
+        )}
+      </div>
       {children}
     </div>
   );
@@ -302,7 +309,8 @@ export default function SettingsPage() {
             />
             <PreferenceSelect
               label="Language"
-              note="Translations are rolling out soon. Your choice is saved now."
+              note="Translations are rolling out soon. 
+              Your choice is saved now."
               options={LANGUAGES}
               value={prefs?.language || "en"}
               onChange={(v) => savePreference({ language: v })}
@@ -339,7 +347,7 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <Section title="Tip split">
+        <Section title="Tip split" badge="Config only">
           <TipSplitCard />
         </Section>
 

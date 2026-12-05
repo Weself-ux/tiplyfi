@@ -64,7 +64,7 @@ const NETWORKS = [
   { id: "polygon", label: "Polygon", available: true },
   { id: "arbitrum", label: "Arbitrum", available: true },
   { id: "optimism", label: "OP", available: true },
-  { id: "sepolia", label: "Ethereum", available: true },
+  { id: "ethereum", label: "Ethereum", available: true },
   { id: "avalanche", label: "Avalanche", available: true },
   { id: "unichain", label: "Unichain", available: true },
   { id: "solana", label: "Solana", available: false },
@@ -685,7 +685,7 @@ export default function TipPage({ params }) {
               <div className="mb-4">
                 <p className="eyebrow text-[var(--muted)] mb-2">Network</p>
                 <p className="text-[11px] text-[var(--muted)] mb-2 leading-relaxed">
-                  Choose Unified and deposit from any/all supported chain into your Circle
+                  Choose Unified to deposit USDC from one or more supported chains into your Circle
                   Gateway balance, then tip from it — the creator always
                   receives USDC on Arc.
                 </p>
@@ -1003,38 +1003,6 @@ export default function TipPage({ params }) {
             {status && (
               <div className="mb-4 px-3 py-2.5 text-[13px] text-red-300 bg-red-500/10 border border-red-500/25 rounded-lg break-words">
                 {status}
-              </div>
-            )}
-
-            {needsDeposit && (
-              <div className="mb-4 p-3 rounded-lg border border-[var(--line)] bg-white/[0.02]">
-                <p className="text-[13px] text-white mb-1">
-                  Top up your Gateway balance
-                </p>
-                <p className="text-[11px] text-[var(--muted)] mb-3 leading-relaxed">
-                  You don't have enough unified USDC yet. Pick a chain you hold
-                  USDC on — we'll deposit the difference, then send your tip.
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {GATEWAY_DEPOSIT_CHAINS.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => setDepositChain(c.id)}
-                      className={`px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors ${
-                        depositChain === c.id
-                          ? "text-white"
-                          : "text-[var(--muted)] border-[var(--line)] hover:text-white"
-                      }`}
-                      style={
-                        depositChain === c.id
-                          ? { borderColor: accent, background: `${accent}22` }
-                          : undefined
-                      }
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
               </div>
             )}
 

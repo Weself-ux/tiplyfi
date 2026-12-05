@@ -79,7 +79,7 @@ export default function TipSplitCard() {
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || "Couldn't save.");
-      setStatus("Saved.");
+      setStatus("Draft split saved (live payout splitting is not active yet).");
       refetch();
     } catch (err) {
       setStatus(err.message);
@@ -91,8 +91,10 @@ export default function TipSplitCard() {
   return (
     <div>
       <p className="text-sm text-[#6B7280] mb-4">
-        Split every tip you receive with collaborators — co-hosts, bandmates,
-        guests. They need a Tiplyfi account. You keep whatever's left over.
+        Pre-configure collaborator splits (co-hosts, bandmates, guests — each
+        needs a Tiplyfi account). Configuration only right now: automatic split
+        payouts are still in development, so 100% of tips currently go to your
+        wallet.
       </p>
 
       <div className="flex items-center justify-between bg-[#F5F3FF] border border-[#DDD6FE] rounded-lg px-4 py-3 mb-4">
