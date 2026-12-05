@@ -41,7 +41,7 @@ function useReveal() {
     if (!el) return;
     const io = new IntersectionObserver(
       ([entry]) => entry.isIntersecting && setSeen(true),
-      { threshold: 0.15 },
+      { threshold: 0.01 },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -113,10 +113,10 @@ export default function LandingPage() {
       {/* ── Zone 1: Nav + Hero (Ash) ────────────────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
         <nav
-          className="max-w-[1180px] mx-auto px-6 h-20 flex items-center justify-between gap-4 fade"
+          className="max-w-[1180px] mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3 fade"
           style={{ "--d": "0.1s" }}
         >
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-4 min-w-0 flex-shrink-0">
             <Logo size={30} showWord className="text-white" />
             <span className="hidden sm:flex items-center gap-1.5 glass rounded-full px-3 py-1">
               <span
@@ -128,22 +128,22 @@ export default function LandingPage() {
               </span>
             </span>
           </div>
-          <div className="flex items-center gap-4 sm:gap-7 flex-shrink-0">
+          <div className="flex items-center gap-3 sm:gap-7 flex-shrink-0">
             <button
               onClick={() => (window.location.href = "/howitworks")}
-              className="text-sm text-[var(--muted)] hover:text-white transition-colors"
+              className="hidden sm:inline-block text-sm text-[var(--muted)] hover:text-white transition-colors whitespace-nowrap"
             >
               How it works
             </button>
             <button
               onClick={() => (window.location.href = "/login")}
-              className="text-sm text-[var(--muted)] hover:text-white transition-colors"
+              className="text-sm text-[var(--muted)] hover:text-white transition-colors whitespace-nowrap"
             >
               Sign in
             </button>
             <button
               onClick={() => (window.location.href = "/signup")}
-              className="btn-primary btn-black text-sm font-semibold px-4 sm:px-5 py-2.5 rounded-full whitespace-nowrap"
+              className="btn-primary btn-black text-xs sm:text-sm font-semibold px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full whitespace-nowrap"
             >
               Get your link
             </button>
@@ -151,15 +151,15 @@ export default function LandingPage() {
         </nav>
 
         {/* ── Hero ──────────────────────────────────────────────── */}
-        <div className="max-w-[1180px] mx-auto px-6 pt-14 sm:pt-16 pb-24 sm:pb-28 grid lg:grid-cols-[58%_42%] gap-14 items-center">
-          <div>
+        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-20 sm:pb-28 grid lg:grid-cols-[58%_42%] gap-12 sm:gap-14 items-center">
+          <div className="min-w-0">
             <p className="eyebrow text-[var(--violet-lo)] rise" style={{ "--d": "0.15s" }}>
               USDC on Arc
               <span className="mx-2 text-[var(--muted)]">·</span>
               <span className="text-settle">settles in under a second</span>
             </p>
 
-            <h1 className="display-xl text-white text-[clamp(2.6rem,6.2vw,5rem)] mt-6">
+            <h1 className="display-xl text-white text-[clamp(2.1rem,6.2vw,5rem)] mt-6">
               <span className="block overflow-hidden">
                 <span className="reveal-line" style={{ "--d": "0.25s" }}>
                   Every tip lands
@@ -190,8 +190,8 @@ export default function LandingPage() {
 
             {/* The signature: claim your link */}
             <div className="mt-9 rise" style={{ "--d": "0.85s" }}>
-              <div className="glass glass-lit rounded-2xl p-1.5 flex items-center gap-2 max-w-[520px] focus-within:border-[rgba(109,40,217,0.45)] transition-colors">
-                <span className="font-mono-t text-[14px] sm:text-[15px] text-[var(--muted)] pl-3 sm:pl-4 select-none whitespace-nowrap">
+              <div className="glass glass-lit rounded-2xl p-1.5 flex items-center gap-1.5 sm:gap-2 max-w-[520px] w-full focus-within:border-[rgba(109,40,217,0.45)] transition-colors">
+                <span className="font-mono-t text-[13px] sm:text-[15px] text-[var(--muted)] pl-2.5 sm:pl-4 select-none whitespace-nowrap">
                   tiplyfi.app/
                 </span>
                 <input
@@ -204,13 +204,13 @@ export default function LandingPage() {
                   placeholder="yourname"
                   maxLength={30}
                   aria-label="Choose your Tiplyfi username"
-                  className="flex-1 bg-transparent font-mono-t text-[14px] sm:text-[15px] text-white placeholder:text-[rgba(139,138,165,0.5)] py-3 min-w-0"
+                  className="flex-1 bg-transparent font-mono-t text-[13px] sm:text-[15px] text-white placeholder:text-[rgba(139,138,165,0.5)] py-2.5 sm:py-3 min-w-0"
                 />
                 <button
                   onClick={claim}
-                  className="btn-primary btn-black text-sm font-semibold px-4 sm:px-5 py-3 rounded-xl flex items-center gap-1.5 flex-shrink-0"
+                  className="btn-primary btn-black text-xs sm:text-sm font-semibold px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl flex items-center gap-1 sm:gap-1.5 flex-shrink-0 whitespace-nowrap"
                 >
-                  Claim <ArrowRight size={15} />
+                  Claim <ArrowRight size={14} />
                 </button>
               </div>
               <p className="text-xs text-[rgba(139,138,165,0.75)] mt-3 pl-1">
