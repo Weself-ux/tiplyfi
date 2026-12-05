@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import Logo from "../utils/Logo";
+import PendingBridgeBanner from "../utils/PendingBridgeBanner";
 import SectionBg from "../utils/SectionBg";
 import { track } from "../utils/track";
 
@@ -110,6 +111,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen overflow-x-hidden">
+      <PendingBridgeBanner variant="light" />
       {/* ── Zone 1: Nav + Hero (Ash) ────────────────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
         <nav

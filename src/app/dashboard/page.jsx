@@ -205,6 +205,8 @@ export default function Dashboard() {
   const [copied, setCopied] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activatingIntent, setActivatingIntent] = useState(false);
+  const [intentStatus, setIntentStatus] = useState("");
 
   // Redirect if not logged in
   useEffect(() => {
@@ -291,6 +293,84 @@ export default function Dashboard() {
     enabled: !!user?.username,
     refetchInterval: 60000,
   });
+
+  // Auto-save pre-intent check (T1): surface a 1-tap activation banner on the
+  // dashboard as soon as Tip #1 lands with Arc gas.
+  const { data: autosaveState, refetch: refetchAutosave } = useQuery({
+    queryKey: ["autosaveState", user?.username],
+    queryFn: async () => {
+      const token = localStorage.getItem("tiplyfi_token");
+      if (!token) return null;
+      const res = await fetch("/api/autosave/state", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: !!user?.username,
+    refetchInterval: 60000,
+  });
+
+  async function handleActivateIntent() {
+    const pct = autosaveState?.intentPct;
+    if (!pct) return;
+    setActivatingIntent(true);
+    setIntentStatus("");
+    try {
+      const token = localStorage.getItem("tiplyfi_token");
+      const res = await fetch("/api/autosave/enable", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ pct }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Couldn't turn auto-save on.");
+      }
+
+      setIntentStatus("Approve auto-save to continue...");
+      const { getCircleSession, executeChallenge, initSdk } = await import(
+        "../../utils/circleSdk"
+      );
+      const session = await getCircleSession();
+      const sdk = await initSdk(() => {});
+      const result = await executeChallenge(sdk, {
+        challengeId: data.challengeId,
+        userToken: session.userToken,
+        encryptionKey: session.encryptionKey,
+      });
+
+      const hash = result?.data?.txHash || "";
+      if (!hash) {
+        throw new Error("Approval didn't complete. Nothing was changed.");
+      }
+
+      const confirm = await fetch("/api/autosave/confirm", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ txHash: hash }),
+      });
+      if (!confirm.ok) {
+        const c = await confirm.json();
+        throw new Error(c.error || "Couldn't confirm auto-save.");
+      }
+
+      setIntentStatus(
+        `Auto-save rule active (${pct}% of net tips, up to 500 USDC/UTC day; keeps 0.10 USDC for Arc gas).`,
+      );
+      refetchAutosave();
+    } catch (err) {
+      setIntentStatus(err.message);
+    } finally {
+      setActivatingIntent(false);
+    }
+  }
 
   // Fetch detailed tip history (includes tipper messages, unlike raw on-chain activity)
   const { data: tipHistoryData, isLoading: tipHistoryLoading } = useQuery({
@@ -599,6 +679,38 @@ export default function Dashboard() {
             </button>
           </div>
         )}
+
+        {!autosaveState?.enabled &&
+          autosaveState?.intentPct &&
+          Number(balanceData?.balanceUsdc || 0) >= 0.5 && (
+            <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold text-[#065F46]">
+                  Your first tip arrived — tap once to activate your{" "}
+                  {autosaveState.intentPct}% auto-save
+                </p>
+                <p className="text-xs text-[#047857] mt-0.5">
+                  Routes {autosaveState.intentPct}% of future net USDC tips into
+                  your non-custodial SafeMi Flex vault (up to 500 USDC/UTC day;
+                  keeps 0.10 USDC for Arc gas).
+                </p>
+                {intentStatus && (
+                  <p className="text-xs text-[#065F46] font-medium mt-1.5">
+                    {intentStatus}
+                  </p>
+                )}
+              </div>
+              <button
+                onClick={handleActivateIntent}
+                disabled={activatingIntent}
+                className="flex-shrink-0 px-4 py-2 text-sm font-semibold text-white bg-[#059669] rounded-xl hover:bg-[#047857] disabled:opacity-50 transition-colors"
+              >
+                {activatingIntent
+                  ? "Working..."
+                  : `Activate ${autosaveState.intentPct}%`}
+              </button>
+            </div>
+          )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-7">
           <div className="stat rise" style={{ "--d": "0.05s" }}>

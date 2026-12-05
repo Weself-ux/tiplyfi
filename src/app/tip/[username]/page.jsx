@@ -20,6 +20,12 @@ import {
   GATEWAY_DEPOSIT_CHAINS,
 } from "../../../utils/gateway";
 import Logo from "../../../utils/Logo";
+import PendingBridgeBanner from "../../../utils/PendingBridgeBanner";
+import {
+  savePendingBridge,
+  loadPendingBridge,
+  clearPendingBridge,
+} from "../../../utils/pendingBridge";
 
 /// No loader: this codebase's layout plugin can't forward server-only route
 /// exports without pulling them into the client graph. meta receives params
@@ -116,6 +122,7 @@ export default function TipPage({ params }) {
   const { username } = params;
   const [mode, setMode] = useState("wallet");
   const [network, setNetwork] = useState("arc");
+  const [crossChainSource, setCrossChainSource] = useState(null);
   const [needsDeposit, setNeedsDeposit] = useState(false);
   const [topUpMode, setTopUpMode] = useState("forTip"); // "forTip" | "standalone"
   const [topUpEntries, setTopUpEntries] = useState([]);
@@ -139,9 +146,35 @@ export default function TipPage({ params }) {
   const [reportSent, setReportSent] = useState(false);
   const [bioOpen, setBioOpen] = useState(false);
 
+  function applyPendingBridge(pending) {
+    if (!pending) return;
+    if (AMOUNTS.includes(pending.amount)) {
+      setAmount(pending.amount);
+      setCustomAmount("");
+    } else {
+      setCustomAmount(pending.amount);
+    }
+    if (pending.message) setMessage(pending.message);
+    setNetwork("arc");
+    setCrossChainSource(null);
+    setNeedsDeposit(false);
+    setStatus(
+      "Resuming your bridged USDC tip — connect your wallet on Arc and tap Send.",
+    );
+  }
+
   useEffect(() => {
     flushTipQueue();
     track("tip_page_view", {}, username);
+    if (typeof window !== "undefined") {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get("resumeBridge") === "1") {
+        const pending = loadPendingBridge();
+        if (pending && pending.creator === username.toLowerCase()) {
+          applyPendingBridge(pending);
+        }
+      }
+    }
   }, [username]);
 
   const {
@@ -276,8 +309,15 @@ export default function TipPage({ params }) {
       // the fee routes correctly with no special cross-chain handling.
       if (CCTP_SOURCE_CHAINS.includes(network)) {
         const BRIDGE_TIMEOUT_MS = 5 * 60 * 1000;
+        savePendingBridge({
+          creator: username,
+          amount: finalAmount,
+          message: message || "",
+          sourceChain: network,
+          status: "bridging",
+        });
         try {
-          await Promise.race([
+          const bridgeRes = await Promise.race([
             bridgeToArc({
               provider: wallet.provider,
               // Bridge the FULL tip value (tip total + any platform tip), not
@@ -300,6 +340,14 @@ export default function TipPage({ params }) {
               ),
             ),
           ]);
+          savePendingBridge({
+            creator: username,
+            amount: finalAmount,
+            message: message || "",
+            sourceChain: network,
+            bridgeTxHash: bridgeRes?.mintHash || bridgeRes?.burnHash || null,
+            status: "ready",
+          });
         } catch (bridgeErr) {
           setStatus(bridgeErr.message);
           setLoading(false);
@@ -409,6 +457,7 @@ export default function TipPage({ params }) {
       setTxHash(hash);
 
       await confirmTip({ tipId, clientRef, txHash: hash });
+      clearPendingBridge();
 
       track(
         "tip_completed",
@@ -496,6 +545,12 @@ export default function TipPage({ params }) {
           onClose={() => setShowPicker(false)}
         />
       )}
+
+      <PendingBridgeBanner
+        currentCreator={username}
+        onResume={applyPendingBridge}
+        variant="dark"
+      />
 
       <div
         className="glass glass-lit rounded-[26px] w-full max-w-[880px] overflow-hidden rise grid md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]"
@@ -690,28 +745,90 @@ export default function TipPage({ params }) {
                   receives USDC on Arc.
                 </p>
                 <div className="flex flex-wrap gap-1.5 mb-3">
-                  {NETWORKS.map((n) => (
-                    <button
-                      key={n.id}
-                      disabled={!n.available}
-                      onClick={() => n.available && setNetwork(n.id)}
-                      className={`px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors ${
-                        network === n.id
-                          ? "text-white"
-                          : n.available
-                            ? "text-[var(--muted)] border-[var(--line)] hover:text-white"
-                            : "text-[rgba(139,138,165,0.4)] border-[var(--line)] cursor-not-allowed"
-                      }`}
-                      style={
-                        network === n.id
-                          ? { borderColor: accent, background: `${accent}22` }
-                          : undefined
-                      }
-                    >
-                      {n.label}
-                    </button>
-                  ))}
+                  {NETWORKS.map((n) => {
+                    const isSelected =
+                      n.id === "unified"
+                        ? network === "unified"
+                        : network === n.id ||
+                          (network === "unified" && crossChainSource === n.id);
+                    return (
+                      <button
+                        key={n.id}
+                        disabled={!n.available}
+                        onClick={() => {
+                          if (!n.available) return;
+                          if (n.id === "arc") {
+                            setNetwork("arc");
+                            setCrossChainSource(null);
+                            setNeedsDeposit(false);
+                          } else if (n.id === "unified") {
+                            setNetwork("unified");
+                            setCrossChainSource(null);
+                          } else {
+                            // T2: Default cross-chain fans to Circle Gateway
+                            // Unified (fast rail) with their chosen chain
+                            // pre-selected, while keeping direct CCTP as a
+                            // 1-tap fallback below.
+                            setNetwork("unified");
+                            setCrossChainSource(n.id);
+                            setEntryChain(n.id);
+                          }
+                        }}
+                        className={`px-2.5 py-1 text-[11px] font-medium rounded-md border transition-colors ${
+                          isSelected
+                            ? "text-white"
+                            : n.available
+                              ? "text-[var(--muted)] border-[var(--line)] hover:text-white"
+                              : "text-[rgba(139,138,165,0.4)] border-[var(--line)] cursor-not-allowed"
+                        }`}
+                        style={
+                          isSelected
+                            ? { borderColor: accent, background: `${accent}22` }
+                            : undefined
+                        }
+                      >
+                        {n.id === "unified" ? `${n.label} (Recommended)` : n.label}
+                      </button>
+                    );
+                  })}
                 </div>
+                {crossChainSource && network === "unified" && (
+                  <p className="text-[11px] text-[var(--muted)] mb-3 leading-relaxed">
+                    Using{" "}
+                    <span className="text-white font-medium">
+                      Circle Gateway Unified
+                    </span>{" "}
+                    (recommended) from{" "}
+                    {NETWORKS.find((n) => n.id === crossChainSource)?.label ||
+                      crossChainSource}
+                    .{" "}
+                    <button
+                      type="button"
+                      onClick={() => setNetwork(crossChainSource)}
+                      className="text-[var(--settle)] hover:underline"
+                    >
+                      Use direct CCTP bridge instead
+                    </button>
+                  </p>
+                )}
+                {CCTP_SOURCE_CHAINS.includes(network) && (
+                  <p className="text-[11px] text-[var(--muted)] mb-3 leading-relaxed">
+                    Direct CCTP bridge from{" "}
+                    {NETWORKS.find((n) => n.id === network)?.label || network}{" "}
+                    (slower).{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCrossChainSource(network);
+                        setEntryChain(network);
+                        setNetwork("unified");
+                      }}
+                      className="text-[var(--settle)] hover:underline"
+                    >
+                      Switch to Gateway Unified (recommended)
+                    </button>
+                  </p>
+                )}
                 <button
                   onClick={() => setShowPicker(true)}
                   className="w-full flex items-center justify-center gap-2 py-2.5 text-sm font-semibold text-white rounded-lg border border-[var(--line)] hover:border-[rgba(255,255,255,0.22)] hover:bg-white/[0.03] transition-colors"

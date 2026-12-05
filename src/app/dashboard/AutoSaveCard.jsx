@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import useSession from "../../utils/useSession";
 
@@ -45,9 +45,47 @@ export default function AutoSaveCard() {
   const [status, setStatus] = useState("");
 
   const enabled = state?.enabled === true;
+  const intentPct = state?.intentPct ?? null;
   const funded = Number(usdcBalance || 0) >= MIN_USDC;
 
-  async function enable() {
+  useEffect(() => {
+    if (intentPct && !enabled) {
+      setPct(intentPct);
+    }
+  }, [intentPct, enabled]);
+
+  async function saveIntent(nextPct) {
+    setStatus("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/autosave/intent", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ pct: nextPct }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Couldn't save your preference.");
+      }
+      if (nextPct === null) {
+        setStatus("Pre-intent cleared.");
+      } else {
+        setStatus(
+          `Saved ${nextPct}% as pending your first tip — zero gas needed now. Tap once to activate after Tip #1 arrives.`,
+        );
+      }
+      refetch();
+    } catch (err) {
+      setStatus(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function enable(targetPct = pct) {
     setStatus("");
     setBusy(true);
     try {
@@ -57,7 +95,7 @@ export default function AutoSaveCard() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ pct }),
+        body: JSON.stringify({ pct: targetPct }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -96,7 +134,7 @@ export default function AutoSaveCard() {
       }
 
       setStatus(
-        `Auto-save rule active (${pct}% of net tips, up to 500 USDC/UTC day; keeps 0.10 USDC for Arc gas).`,
+        `Auto-save rule active (${targetPct}% of net tips, up to 500 USDC/UTC day; keeps 0.10 USDC for Arc gas).`,
       );
       refetch();
     } catch (err) {
@@ -159,10 +197,10 @@ export default function AutoSaveCard() {
   return (
     <div>
       <p className="text-sm text-[#6B7280] mb-4">
-        Set a rule to route 10–50% of your net USDC tips into a vault you own
-        (up to 500 USDC/UTC day; 0.10 USDC stays in your wallet for Arc gas).
-        Non-custodial; turning it off takes one on-chain approval (requires USDC
-        gas). Testnet rules only while SafeMi sync verification completes.
+        Set a rule to route 10–50% of your net USDC tips into your non-custodial
+        SafeMi Flex vault on Arc (up to 500 USDC/UTC day; 0.10 USDC stays in
+        your wallet for Arc gas). Turning it off takes one on-chain approval
+        (requires USDC gas). Arc Testnet — test USDC with no real value.
       </p>
 
       {enabled ? (
@@ -181,20 +219,105 @@ export default function AutoSaveCard() {
           </button>
         </div>
       ) : !funded ? (
-        <div className="bg-[#FFF7ED] border border-[#FED7AA] rounded-lg px-4 py-3">
-          <p className="text-sm text-[#9A3412]">
-            Add a little USDC first — auto-save needs to cover network fees on
-            Arc, where gas is paid in USDC.
-          </p>
-        </div>
-      ) : (
         <div className="flex flex-col gap-4">
+          {intentPct ? (
+            <div className="bg-[#F5F3FF] border border-[#DDD6FE] rounded-lg px-4 py-3 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-[#5B21B6]">
+                  Pending your first tip — {intentPct}% saved
+                </p>
+                <p className="text-xs text-[#6D28D9]/85 mt-0.5">
+                  No gas needed yet. Once Tip #1 lands in your wallet, tap once
+                  to activate on-chain.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => saveIntent(null)}
+                disabled={busy}
+                className="text-xs font-medium text-[#6D28D9] hover:underline flex-shrink-0"
+              >
+                Clear
+              </button>
+            </div>
+          ) : (
+            <div className="bg-[#FFF7ED] border border-[#FED7AA] rounded-lg px-4 py-3">
+              <p className="text-sm text-[#9A3412]">
+                Starting at $0? Pick your percentage now as{" "}
+                <span className="font-semibold">Pending first tip</span> — no
+                Arc gas needed until your first tip arrives.
+              </p>
+            </div>
+          )}
+
           <div>
-            <p className="text-xs text-[#6B7280] mb-2">Share of each net tip to save</p>
+            <p className="text-xs text-[#6B7280] mb-2">
+              Share of each net tip to save
+            </p>
             <div className="grid grid-cols-3 gap-2">
               {PRESETS.map((p) => (
                 <button
                   key={p}
+                  type="button"
+                  onClick={() => setPct(p)}
+                  className={`py-2.5 text-sm font-semibold rounded-lg border transition-colors ${
+                    pct === p
+                      ? "bg-[#7c3aed] text-white border-[#7c3aed]"
+                      : "bg-white text-[#374151] border-[#E5E7EB] hover:border-[#7c3aed]"
+                  }`}
+                >
+                  {p}%
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => saveIntent(pct)}
+            disabled={busy}
+            className="w-full py-3 text-sm font-bold text-white bg-gradient-to-r from-[#7c3aed] to-[#3b82f6] rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity"
+          >
+            {busy
+              ? "Saving..."
+              : intentPct === pct
+                ? `Saved (${pct}% — Pending first tip)`
+                : `Save ${pct}% (Pending first tip)`}
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {intentPct && (
+            <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-[#065F46]">
+                  Your first tip arrived — tap once to activate your{" "}
+                  {intentPct}% auto-save
+                </p>
+                <p className="text-xs text-[#047857] mt-0.5">
+                  One Circle approval registers your non-custodial rule on Arc.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => enable(intentPct)}
+                disabled={busy}
+                className="flex-shrink-0 px-4 py-2 text-xs font-bold text-white bg-[#059669] rounded-lg hover:bg-[#047857] disabled:opacity-50 transition-colors"
+              >
+                {busy ? "Working..." : `Activate ${intentPct}%`}
+              </button>
+            </div>
+          )}
+
+          <div>
+            <p className="text-xs text-[#6B7280] mb-2">
+              Share of each net tip to save
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {PRESETS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
                   onClick={() => setPct(p)}
                   className={`py-2.5 text-sm font-semibold rounded-lg border transition-colors ${
                     pct === p
@@ -208,7 +331,8 @@ export default function AutoSaveCard() {
             </div>
           </div>
           <button
-            onClick={enable}
+            type="button"
+            onClick={() => enable(pct)}
             disabled={busy}
             className="w-full py-3 text-sm font-bold text-white bg-gradient-to-r from-[#7c3aed] to-[#3b82f6] rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity"
           >

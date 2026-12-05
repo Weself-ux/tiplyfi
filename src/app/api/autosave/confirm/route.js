@@ -33,14 +33,34 @@ export async function action({ request }) {
       );
     }
 
-    const rows = await sql(
-      `UPDATE users
-          SET autosave_enabled = true,
-              autosave_registered_at = now()
-        WHERE id = $1
-        RETURNING autosave_pct`,
-      [user.id],
-    );
+    let rows;
+    try {
+      rows = await sql(
+        `UPDATE users
+            SET autosave_enabled = true,
+                autosave_registered_at = now(),
+                autosave_intent_pct = NULL
+          WHERE id = $1
+          RETURNING autosave_pct`,
+        [user.id],
+      );
+    } catch (colErr) {
+      if (
+        colErr?.code === "42703" ||
+        /autosave_intent_pct/i.test(colErr?.message || "")
+      ) {
+        rows = await sql(
+          `UPDATE users
+              SET autosave_enabled = true,
+                  autosave_registered_at = now()
+            WHERE id = $1
+            RETURNING autosave_pct`,
+          [user.id],
+        );
+      } else {
+        throw colErr;
+      }
+    }
 
     return Response.json({ enabled: true, pct: rows[0]?.autosave_pct ?? null });
   } catch (err) {

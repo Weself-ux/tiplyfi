@@ -37,6 +37,7 @@ export default [
   route('api/autosave/state', './api/autosave/state/route.js'),
   route('api/autosave/disable', './api/autosave/disable/route.js'),
   route('api/autosave/confirm-disable', './api/autosave/confirm-disable/route.js'),
+  route('api/autosave/intent', './api/autosave/intent/route.js'),
   route('api/autosave/rules', './api/autosave/rules/route.js'),
   route('api/tipsplit/state', './api/tipsplit/state/route.js'),
   route('api/tipsplit/save', './api/tipsplit/save/route.js'),
