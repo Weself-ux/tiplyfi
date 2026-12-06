@@ -161,7 +161,7 @@ export default function LandingPage() {
               <span className="text-settle">settles in under a second</span>
             </p>
 
-            <h1 className="display-xl text-white text-[clamp(2.1rem,6.2vw,5rem)] mt-6">
+            <h1 className="display-xl text-white text-[clamp(2.1rem,6.2vw,5rem)] sm:text-[clamp(2.9rem,6.2vw,5rem)] mt-6">
               <span className="block overflow-hidden">
                 <span className="reveal-line" style={{ "--d": "0.25s" }}>
                   Every tip lands
@@ -212,7 +212,7 @@ export default function LandingPage() {
                   onClick={claim}
                   className="btn-primary btn-black text-xs sm:text-sm font-semibold px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl flex items-center gap-1 sm:gap-1.5 flex-shrink-0 whitespace-nowrap"
                 >
-                  Claim <ArrowRight size={14} />
+                  Claim <ArrowRight size={15} />
                 </button>
               </div>
               <p className="text-xs text-[rgba(139,138,165,0.75)] mt-3 pl-1">

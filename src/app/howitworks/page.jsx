@@ -42,19 +42,19 @@ export default function HowItWorks() {
     <div className="min-h-screen overflow-x-hidden">
       {/* ── Zone 1: Nav + Header + For you (Ash) ────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
-        <nav className="max-w-[1000px] mx-auto px-6 h-20 flex items-center justify-between gap-4">
+        <nav className="max-w-[1000px] mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
           <button onClick={() => (window.location.href = "/")}>
             <Logo size={30} showWord className="text-white" />
           </button>
           <button
             onClick={() => (window.location.href = "/signup")}
-            className="btn-primary btn-black text-sm font-semibold px-5 py-2.5 rounded-full whitespace-nowrap"
+            className="btn-primary btn-black text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2 sm:py-2.5 rounded-full whitespace-nowrap"
           >
             Get your link
           </button>
         </nav>
 
-        <div className="max-w-[1000px] mx-auto px-6 pt-12 pb-20">
+        <div className="max-w-[1000px] mx-auto px-4 sm:px-6 pt-12 pb-24">
           <p className="eyebrow text-[var(--violet-lo)] rise" style={{ "--d": "0.1s" }}>
             How it works
           </p>
