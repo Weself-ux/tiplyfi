@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Copy,
@@ -13,7 +13,7 @@ import {
   BarChart3,
   Wallet,
   LayoutDashboard,
-  Trophy,
+  Sparkles,
   Loader2,
   Eye,
   History,
@@ -180,7 +180,7 @@ function SendUSDCForm({ walletAddress, username }) {
       <button
         onClick={handleSend}
         disabled={sending}
-        className="w-full py-3 text-sm font-bold text-white bg-gradient-to-r from-[#7c3aed] to-[#3b82f6] rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity"
+        className="btn-primary btn-black w-full py-3 text-sm font-bold rounded-xl disabled:opacity-50"
       >
         {sending ? "Working..." : "Withdraw"}
       </button>
@@ -199,6 +199,7 @@ function SendUSDCForm({ walletAddress, username }) {
 
 export default function Dashboard() {
   const { user, loading: sessionLoading, logout } = useSession();
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("overview");
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
@@ -208,6 +209,7 @@ export default function Dashboard() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activatingIntent, setActivatingIntent] = useState(false);
   const [intentStatus, setIntentStatus] = useState("");
+  const [sendingTestTip, setSendingTestTip] = useState(false);
 
   // Redirect if not logged in
   useEffect(() => {
@@ -370,6 +372,64 @@ export default function Dashboard() {
       setIntentStatus(err.message);
     } finally {
       setActivatingIntent(false);
+    }
+  }
+
+  // 1-click Arc Testnet $2 demo tip availability (once per creator)
+  const { data: testTipState } = useQuery({
+    queryKey: ["testTipState", user?.username],
+    queryFn: async () => {
+      const token = localStorage.getItem("tiplyfi_token");
+      if (!token) return null;
+      const res = await fetch("/api/tips/test-tip", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: !!user?.username,
+    refetchInterval: 60000,
+  });
+
+  async function handleSendTestTip() {
+    if (sendingTestTip) return;
+    setSendingTestTip(true);
+    try {
+      const token = localStorage.getItem("tiplyfi_token");
+      const res = await fetch("/api/tips/test-tip", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not send test tip.");
+      }
+
+      toast.success(`$${data.netUsdc || "2.00"} USDC landed in your wallet!`, {
+        description: "Settled in under a second on Arc Testnet.",
+        action: data.explorerUrl
+          ? {
+              label: "View tx",
+              onClick: () =>
+                window.open(data.explorerUrl, "_blank", "noopener,noreferrer"),
+            }
+          : undefined,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["balance"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["tipHistory"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      queryClient.invalidateQueries({ queryKey: ["autosaveState"] });
+      queryClient.invalidateQueries({ queryKey: ["testTipState"] });
+    } catch (err) {
+      toast.error(err?.message || "Could not send test tip.");
+    } finally {
+      setSendingTestTip(false);
     }
   }
 
@@ -574,37 +634,61 @@ export default function Dashboard() {
 
   const tabs = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "wallet", label: "Wallet", icon: Wallet },
     { id: "history", label: "History", icon: History },
     { id: "analytics", label: "Analytics", icon: BarChart3 },
-    { id: "engagement", label: "Engagement", icon: Trophy },
-    { id: "wallet", label: "Wallet", icon: Wallet },
   ];
 
   return (
     <div className="page-light">
-      {/* Nav */}
-     <nav
-        className="sticky top-0 z-50 border-b border-[rgba(17,24,39,0.07)]"
-        style={{
-          background: "rgba(250,250,252,0.82)",
-          backdropFilter: "blur(16px) saturate(160%)",
-          WebkitBackdropFilter: "blur(16px) saturate(160%)",
-        }}
-      >
-        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
-          <button
-            onClick={() => (window.location.href = "/")}
-            className="display-md text-[17px] text-[#111827] flex items-center gap-2.5"
-          >
-            <Logo size={26} />
-            Tiplyfi
-          </button>
-          <div className="relative flex items-center gap-3">
-            <span className="text-sm text-[#6B7280]">@{user.username}</span>
+      {/* Top Navigation */}
+      <nav className="nav-light sticky top-0 z-50">
+        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 h-16">
+          <div className="flex items-center gap-6 min-w-0">
+            <button
+              onClick={() => (window.location.href = "/")}
+              className="display-md text-[17px] text-[#0B0A1A] flex items-center gap-2.5 flex-shrink-0"
+            >
+              <Logo size={28} />
+              Tiplyfi
+            </button>
+
+            <div className="hidden md:flex items-center gap-1">
+              <button
+                onClick={() => setActiveTab("overview")}
+                className="px-3 py-1.5 text-sm font-semibold text-[#0B0A1A] bg-white border border-[rgba(11,10,26,0.08)] rounded-full shadow-xs"
+              >
+                Overview
+              </button>
+              <button
+                onClick={() => (window.location.href = "/profile")}
+                className="px-3 py-1.5 text-sm font-medium text-[#52526B] hover:text-[#0B0A1A] rounded-full transition-colors"
+              >
+                Your page
+              </button>
+              <button
+                onClick={() => (window.location.href = "/settings")}
+                className="px-3 py-1.5 text-sm font-medium text-[#52526B] hover:text-[#0B0A1A] rounded-full transition-colors"
+              >
+                Settings
+              </button>
+            </div>
+          </div>
+
+          <div className="relative flex items-center gap-2.5 flex-shrink-0">
+            <button
+              onClick={() => window.open(tipLink, "_blank", "noopener,noreferrer")}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#0B0A1A] bg-white border border-[rgba(11,10,26,0.12)] hover:border-[#0B0A1A] rounded-full transition-colors"
+            >
+              View live page <ExternalLink size={12} />
+            </button>
+            <span className="hidden lg:inline text-xs font-mono-t text-[#52526B]">
+              @{user.username}
+            </span>
             <button
               onClick={() => setMenuOpen((o) => !o)}
-              aria-label="Menu"
-              className="p-2 text-[#6B7280] hover:text-[#111827] border border-[#E5E7EB] rounded-lg transition-colors"
+              aria-label="Account menu"
+              className="p-2 text-[#52526B] hover:text-[#0B0A1A] bg-white border border-[rgba(11,10,26,0.1)] rounded-xl transition-colors"
             >
               <Menu size={16} />
             </button>
@@ -615,29 +699,44 @@ export default function Dashboard() {
                   className="fixed inset-0 z-40"
                   onClick={() => setMenuOpen(false)}
                 />
-                <div className="absolute right-0 top-11 z-50 w-44 bg-white border border-[#E5E7EB] rounded-xl shadow-lg py-1">
+                <div className="absolute right-0 top-12 z-50 w-48 bg-white border border-[rgba(11,10,26,0.1)] rounded-2xl shadow-xl py-1.5">
+                  <div className="px-4 py-2 border-b border-[#F3F4F6] lg:hidden">
+                    <p className="text-xs font-mono-t text-[#52526B] truncate">
+                      @{user.username}
+                    </p>
+                  </div>
                   <button
                     onClick={() => (window.location.href = "/profile")}
-                    className="w-full text-left px-4 py-2 text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    className="w-full text-left px-4 py-2 text-sm text-[#0B0A1A] hover:bg-[#F4F3F6]"
                   >
-                    Profile
+                    Your page
                   </button>
-                  <a
-                    href="/settings"
-                    className="block px-4 py-2 text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                  <button
+                    onClick={() => (window.location.href = "/settings")}
+                    className="w-full text-left px-4 py-2 text-sm text-[#0B0A1A] hover:bg-[#F4F3F6]"
                   >
                     Settings
-                  </a>
+                  </button>
                   <button
-                    onClick={() => window.open("mailto:support@tiplyfi.app", "_self")}
-                    className="w-full text-left px-4 py-2 text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    onClick={() =>
+                      window.open(tipLink, "_blank", "noopener,noreferrer")
+                    }
+                    className="w-full text-left px-4 py-2 text-sm text-[#0B0A1A] hover:bg-[#F4F3F6] sm:hidden"
+                  >
+                    View live page ↗
+                  </button>
+                  <button
+                    onClick={() =>
+                      window.open("mailto:support@tiplyfi.app", "_self")
+                    }
+                    className="w-full text-left px-4 py-2 text-sm text-[#52526B] hover:bg-[#F4F3F6]"
                   >
                     Contact us
                   </button>
                   <div className="my-1 border-t border-[#F3F4F6]" />
                   <button
                     onClick={handleLogout}
-                    className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-red-50 flex items-center gap-2"
+                    className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
                   >
                     <LogOut size={14} /> Log out
                   </button>
@@ -648,15 +747,26 @@ export default function Dashboard() {
         </div>
       </nav>
 
-      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-2xl font-semibold text-[#111827] tracking-tight">
-            Welcome back, {user.fullName.split(" ")[0]}
-          </h1>
-          <p className="text-sm text-[#6B7280]">
-            Here is your Tiplyfi overview
-          </p>
+      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        {/* Greeting Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
+          <div>
+            <h1 className="display-lg text-[26px] sm:text-[32px] text-[#0B0A1A]">
+              Welcome back, {user.fullName.split(" ")[0]}
+            </h1>
+            <p className="text-sm text-[#52526B] mt-1">
+              Your non-custodial USDC wallet and tip activity at a glance.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-2 bg-white border border-[rgba(11,10,26,0.08)] rounded-full px-3.5 py-1.5 shadow-xs">
+            <span
+              className="w-1.5 h-1.5 rounded-full settle-pulse"
+              style={{ background: "var(--settle)" }}
+            />
+            <span className="font-mono-t text-[11px] font-medium text-[#059669]">
+              Arc Testnet · test USDC
+            </span>
+          </span>
         </div>
 
         {escrowData?.count > 0 && (
@@ -763,8 +873,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex mb-7 border-b border-[rgba(17,24,39,0.08)] overflow-x-auto">
+        {/* Pill Tabs */}
+        <div className="flex items-center gap-2 mb-7 overflow-x-auto pb-1">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -772,11 +882,10 @@ export default function Dashboard() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                data-active={isActive}
-                className={`tab-pill flex items-center gap-2 px-4 pb-3.5 text-sm font-medium whitespace-nowrap ${
+                className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-full whitespace-nowrap transition-all ${
                   isActive
-                    ? "text-[#111827]"
-                    : "text-[#9CA3AF] hover:text-[#4B5563]"
+                    ? "bg-[#0B0A1A] text-white shadow-sm"
+                    : "bg-white text-[#52526B] border border-[rgba(11,10,26,0.08)] hover:text-[#0B0A1A] hover:border-[rgba(11,10,26,0.2)]"
                 }`}
               >
                 <Icon size={15} />
@@ -788,80 +897,143 @@ export default function Dashboard() {
 
         {/* Tab Content */}
         {activeTab === "overview" && (
-          <div className="space-y-4">
-            {/* Share link */}
+          <div className="space-y-5">
+            {/* Sleek Dark Share Your Tip Link & QR Card */}
             <div
-              className="card p-6 mb-6 rise"
+              className="rounded-2xl p-6 sm:p-7 text-white relative overflow-hidden rise"
               style={{
                 "--d": "0.02s",
                 background:
-                  "linear-gradient(120deg, rgba(124,58,237,0.10), rgba(59,130,246,0.08))",
-                borderColor: "rgba(124,58,237,0.22)",
+                  "radial-gradient(40rem 22rem at 92% -10%, rgba(124,58,237,0.34), transparent 62%), #0B0A1A",
+                boxShadow: "0 24px 56px -28px rgba(11,10,26,0.55)",
               }}
             >
-              <h3 className="display-md text-[#111827] text-[17px] mb-1">
-                Share your link
-              </h3>
-              <p className="text-sm text-[#6B7280] mb-4 max-w-[540px]">
-                Add your link to your bio, stream panel, or video description
-                so fans know where to tip you.
-              </p>
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="flex-1 min-w-0">
+                  <p className="eyebrow text-[#A78BFA] mb-2">Your Tiplyfi link</p>
+                  <h3 className="display-md text-white text-[20px] sm:text-[22px] mb-1.5">
+                    Share your link
+                  </h3>
+                  <p className="text-sm text-white/70 mb-5 max-w-[520px]">
+                    Add your link to your bio, stream panel, or video
+                    description so fans know where to tip you.
+                  </p>
 
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
-                <div className="flex-1 min-w-0 flex items-center gap-2">
-                  <code className="flex-1 min-w-0 font-mono-t text-[13px] text-[#374151] bg-white/70 border border-[rgba(17,24,39,0.08)] rounded-xl px-3 py-2.5 truncate">
-                    {tipLink}
-                  </code>
-                  <button
-                    onClick={copyLink}
-                    className="btn-primary px-4 py-2.5 rounded-xl text-sm font-semibold flex-shrink-0"
-                  >
-                    {copied ? "Copied" : "Copy"}
-                  </button>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-4 max-w-[560px]">
+                    <code className="flex-1 min-w-0 font-mono-t text-[13px] text-white bg-white/[0.08] border border-white/15 rounded-xl px-3.5 py-2.5 truncate">
+                      {tipLink}
+                    </code>
+                    <button
+                      onClick={copyLink}
+                      className="px-4 py-2.5 rounded-xl text-sm font-bold text-[#0B0A1A] bg-white hover:bg-white/90 flex items-center justify-center gap-1.5 flex-shrink-0 transition-colors"
+                    >
+                      {copied ? <Check size={14} /> : <Copy size={14} />}
+                      {copied ? "Copied" : "Copy link"}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-white/50 mr-1">Post to</span>
+                    {[
+                      ["x", "X"],
+                      ["whatsapp", "WhatsApp"],
+                      ["telegram", "Telegram"],
+                    ].map(([id, label]) => (
+                      <button
+                        key={id}
+                        onClick={() => shareTo(id)}
+                        className="px-3 py-1.5 text-xs font-medium text-white/85 bg-white/[0.08] border border-white/12 rounded-lg hover:bg-white/[0.16] hover:text-white transition-colors"
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-white/45 mt-3">
+                    On Instagram, TikTok, or YouTube, paste your link straight
+                    into your bio or channel links.
+                  </p>
                 </div>
-                <div className="self-start sm:self-auto flex-shrink-0">
-                  <TipQrCode link={tipLink} username={user.username} />
+
+                <div className="self-start sm:self-center flex-shrink-0">
+                  <TipQrCode link={tipLink} username={user.username} dark />
                 </div>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-[#9CA3AF] mr-1">Post to</span>
-                {[
-                  ["x", "X"],
-                  ["whatsapp", "WhatsApp"],
-                  ["telegram", "Telegram"],
-                ].map(([id, label]) => (
-                  <button
-                    key={id}
-                    onClick={() => shareTo(id)}
-                    className="px-3 py-1.5 text-xs font-medium text-[#374151] bg-white/70 border border-[rgba(17,24,39,0.08)] rounded-lg hover:border-[#C4B5FD] hover:text-[#111827] transition-colors"
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-[#9CA3AF] mt-3">
-                On Instagram, TikTok, or YouTube, paste your link straight into
-                your bio or channel links.
-              </p>
             </div>
+
+            {/* 1-Click Arc Testnet $2 Test Tip Demo Card (once per creator) */}
+            {testTipState?.available && testTipState.remaining > 0 && (
+              <div className="card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-[#DDD6FE] bg-gradient-to-r from-[#FAF7FF] via-white to-white">
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#EEE9FC] text-[#6D28D9] flex items-center justify-center flex-shrink-0">
+                    <Sparkles size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="display-md text-[#0B0A1A] text-[16px]">
+                      Experience your first tip in under a second
+                    </h3>
+                    <p className="text-xs sm:text-[13px] text-[#52526B] mt-0.5">
+                      Arc Testnet demo · credits $2.00 test USDC to your wallet · one-time try, no wallet needed
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSendTestTip}
+                  disabled={sendingTestTip}
+                  className="btn-primary btn-black px-5 py-2.5 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 flex-shrink-0 disabled:opacity-50"
+                >
+                  {sendingTestTip ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      Sending $2 test USDC on Arc...
+                    </>
+                  ) : (
+                    "Send myself a $2 test tip"
+                  )}
+                </button>
+              </div>
+            )}
 
             {/* Recent Activity */}
             <div className="card p-6">
-              <h3 className="text-base font-semibold text-[#111827] mb-1">
-                Recent Activity
-              </h3>
-              <p className="text-sm text-[#6B7280] mb-4">
-                Latest transactions on your wallet
-              </p>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 className="text-base font-semibold text-[#0B0A1A]">
+                    Recent Activity
+                  </h3>
+                  <p className="text-sm text-[#52526B]">
+                    Latest tips and transfers on your wallet
+                  </p>
+                </div>
+                {recentActivity.length > 0 && (
+                  <button
+                    onClick={() => setActiveTab("history")}
+                    className="text-xs font-semibold text-[#6D28D9] hover:text-[#0B0A1A] transition-colors"
+                  >
+                    See all →
+                  </button>
+                )}
+              </div>
               {txLoading || tipHistoryLoading ? (
-                <p className="text-sm text-[#6B7280] py-4">
+                <p className="text-sm text-[#52526B] py-6">
                   Loading transactions...
                 </p>
               ) : recentActivity.length === 0 ? (
-                <p className="text-sm text-[#6B7280] py-4">
-                  No transactions yet. Share your tip link to get started!
-                </p>
+                <div className="rounded-xl bg-[#F8F7FA] border border-[#EAE8F0] px-5 py-8 text-center">
+                  <p className="text-sm font-medium text-[#0B0A1A] mb-1">
+                    No tips yet — your wallet is ready
+                  </p>
+                  <p className="text-xs text-[#52526B] max-w-[360px] mx-auto mb-4">
+                    Share your Tiplyfi link in your bio or try a $2 test tip
+                    above to watch instant settlement in action.
+                  </p>
+                  <button
+                    onClick={copyLink}
+                    className="px-4 py-2 text-xs font-semibold text-[#0B0A1A] bg-white border border-[rgba(11,10,26,0.14)] hover:border-[#0B0A1A] rounded-full transition-colors"
+                  >
+                    {copied ? "Link copied!" : "Copy your link"}
+                  </button>
+                </div>
               ) : (
                 <div className="space-y-0">
                   {recentActivity.map((item) => (
@@ -1077,86 +1249,22 @@ export default function Dashboard() {
           </div>
         )}
 
-        {activeTab === "engagement" && (
-          <div className="space-y-4">
-            <div className="card p-6">
-              <h3 className="text-base font-semibold text-[#111827] mb-1">
-                Turn one-off tips into regulars
-              </h3>
-              <p className="text-sm text-[#6B7280]">
-                Tools that give supporters a reason to come back. Rolling out
-                over the next few releases.
-              </p>
-            </div>
-
-            {[
-              {
-                title: "Goals and milestones",
-                rows: [
-                  "Monthly goal bar on your page",
-                  "Milestones supporters unlock together",
-                ],
-              },
-              {
-                title: "Recognition",
-                rows: [
-                  "Top supporter badge",
-                  "Supporter badges, held on-chain",
-                  "Weekly and monthly leaderboards",
-                ],
-              },
-              {
-                title: "Sell to your supporters",
-                rows: ["Tip-gated downloads", "Supporter-only posts"],
-              },
-              {
-                title: "Reach",
-                rows: [
-                  "Live tip feed on your page",
-                  "Share a tip to social",
-                  "Reply to supporters",
-                ],
-              },
-            ].map((g) => (
-              <div
-                key={g.title}
-                className="card p-6"
-              >
-                <h3 className="text-base font-semibold text-[#111827] mb-3">
-                  {g.title}
-                </h3>
-                {g.rows.map((r) => (
-                  <div
-                    key={r}
-                    className="flex items-center justify-between py-3 border-b border-[#F3F4F6] last:border-0"
-                  >
-                    <span className="text-sm text-[#9CA3AF]">{r}</span>
-                    <span className="text-[10px] font-semibold text-[#6B7280] bg-[#F3F4F6] px-2 py-1 rounded uppercase tracking-wider">
-                      Soon
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-
         {activeTab === "wallet" && (
           <div className="space-y-4">
             <div className="card p-6">
-              <h3 className="text-base font-semibold text-[#111827] mb-1">
+              <h3 className="text-base font-semibold text-[#0B0A1A] mb-1">
                 Your Wallet
               </h3>
-              <p className="text-sm text-[#6B7280] mb-4">
-                Your USDC tips are sent to this address on Arc Testnet
+              <p className="text-sm text-[#52526B] mb-4">
+                Your USDC tips land directly at this address on Arc Testnet.
               </p>
-              <div className="flex items-center gap-3 bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg px-4 py-3 mb-4">
-                <code className="flex-1 text-sm text-[#111827] break-all">
+              <div className="flex items-center gap-3 bg-[#F8F7FA] border border-[#E5E7EB] rounded-xl px-4 py-3 mb-4">
+                <code className="flex-1 font-mono-t text-sm text-[#0B0A1A] break-all">
                   {user.walletAddress}
                 </code>
                 <button
                   onClick={copyAddress}
-                  className="px-3 py-1.5 text-xs font-semibold text-white bg-[#7c3aed] rounded-lg hover:bg-[#6d28d9] flex-shrink-0"
+                  className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#0B0A1A] rounded-lg hover:bg-[#1F1D36] flex-shrink-0 transition-colors"
                 >
                   {copiedAddress ? "Copied!" : "Copy"}
                 </button>
@@ -1165,7 +1273,7 @@ export default function Dashboard() {
                 href={`${ARC_EXPLORER}/address/${user.walletAddress}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm text-[#7c3aed] border border-[#7c3aed] rounded-lg hover:bg-[#EFF6FF] transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-[#0B0A1A] border border-[rgba(11,10,26,0.16)] rounded-full hover:border-[#0B0A1A] transition-colors"
               >
                 View on Arc Explorer <ExternalLink size={14} />
               </a>

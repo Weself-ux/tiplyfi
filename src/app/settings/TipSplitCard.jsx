@@ -151,7 +151,7 @@ export default function TipSplitCard() {
       <button
         onClick={save}
         disabled={saving}
-        className="w-full mt-3 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-[#7c3aed] to-[#3b82f6] rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity"
+        className="btn-primary btn-black w-full mt-3 py-2.5 text-sm font-bold rounded-xl disabled:opacity-50"
       >
         {saving ? "Saving..." : "Save split"}
       </button>

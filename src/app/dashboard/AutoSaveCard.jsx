@@ -260,10 +260,10 @@ export default function AutoSaveCard() {
                   key={p}
                   type="button"
                   onClick={() => setPct(p)}
-                  className={`py-2.5 text-sm font-semibold rounded-lg border transition-colors ${
+                  className={`py-2.5 text-sm font-semibold rounded-xl border transition-colors ${
                     pct === p
-                      ? "bg-[#7c3aed] text-white border-[#7c3aed]"
-                      : "bg-white text-[#374151] border-[#E5E7EB] hover:border-[#7c3aed]"
+                      ? "bg-[#0B0A1A] text-white border-[#0B0A1A]"
+                      : "bg-white text-[#374151] border-[#E5E7EB] hover:border-[#0B0A1A]"
                   }`}
                 >
                   {p}%
@@ -276,7 +276,7 @@ export default function AutoSaveCard() {
             type="button"
             onClick={() => saveIntent(pct)}
             disabled={busy}
-            className="w-full py-3 text-sm font-bold text-white bg-gradient-to-r from-[#7c3aed] to-[#3b82f6] rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity"
+            className="btn-primary btn-black w-full py-3 text-sm font-bold rounded-xl disabled:opacity-50"
           >
             {busy
               ? "Saving..."
@@ -319,10 +319,10 @@ export default function AutoSaveCard() {
                   key={p}
                   type="button"
                   onClick={() => setPct(p)}
-                  className={`py-2.5 text-sm font-semibold rounded-lg border transition-colors ${
+                  className={`py-2.5 text-sm font-semibold rounded-xl border transition-colors ${
                     pct === p
-                      ? "bg-[#7c3aed] text-white border-[#7c3aed]"
-                      : "bg-white text-[#374151] border-[#E5E7EB] hover:border-[#7c3aed]"
+                      ? "bg-[#0B0A1A] text-white border-[#0B0A1A]"
+                      : "bg-white text-[#374151] border-[#E5E7EB] hover:border-[#0B0A1A]"
                   }`}
                 >
                   {p}%
@@ -334,7 +334,7 @@ export default function AutoSaveCard() {
             type="button"
             onClick={() => enable(pct)}
             disabled={busy}
-            className="w-full py-3 text-sm font-bold text-white bg-gradient-to-r from-[#7c3aed] to-[#3b82f6] rounded-xl hover:opacity-90 disabled:opacity-50 transition-opacity"
+            className="btn-primary btn-black w-full py-3 text-sm font-bold rounded-xl disabled:opacity-50"
           >
             {busy ? "Working..." : `Turn on auto-save`}
           </button>

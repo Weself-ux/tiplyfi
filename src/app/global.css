@@ -133,14 +133,13 @@
 
   /* ── Light surfaces: dashboard, settings, profile ───────────── */
 
-  /* Mesh of six radials over near-white. Violet and azure carry the brand,
-     mint ties back to the settle colour, and rose/amber/cyan keep it from
-     reading as a two-colour gradient. All low opacity — this sits behind
-     financial data and must never compete with it. */
+  /* Calm Ash editorial canvas matching the landing page, with one subtle
+     top mist so financial cards stay crisp and effortless to scan. */
   .page-light {
     position: relative;
     min-height: 100vh;
-    background: #FBFAFE;
+    background: var(--zone-ash);
+    color: #0B0A1A;
     isolation: isolate;
   }
   .page-light::before {
@@ -150,65 +149,41 @@
     z-index: -2;
     pointer-events: none;
     background:
-      radial-gradient(52rem 34rem at 2% -10%,  rgba(124, 58, 237, 0.34), transparent 64%),
-      radial-gradient(46rem 30rem at 98% -2%,  rgba(59, 130, 246, 0.32), transparent 62%),
-      radial-gradient(38rem 27rem at 84% 34%,  rgba(45, 212, 167, 0.24), transparent 64%),
-      radial-gradient(40rem 29rem at 4% 52%,   rgba(236, 72, 153, 0.19), transparent 64%),
-      radial-gradient(36rem 25rem at 64% 80%,  rgba(251, 146, 60, 0.17), transparent 62%),
-      radial-gradient(34rem 27rem at 18% 98%,  rgba(34, 211, 238, 0.19), transparent 64%),
-      radial-gradient(30rem 22rem at 50% 20%,  rgba(167, 139, 250, 0.14), transparent 66%);
-  }
-  /* Dots rather than lines: softer on light, and it reads as paper grain. */
-  .page-light::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image: radial-gradient(circle, rgba(17, 24, 39, 0.13) 1px, transparent 1px);
-    background-size: 24px 24px;
-    -webkit-mask-image: radial-gradient(ellipse 95% 80% at 50% -5%, #000 14%, transparent 82%);
-    mask-image: radial-gradient(ellipse 95% 80% at 50% -5%, #000 14%, transparent 82%);
-  }
-  /* A slow drift keeps the mesh from reading as a static screenshot. */
-  @media (prefers-reduced-motion: no-preference) {
-    .page-light::before { animation: meshDrift 34s ease-in-out infinite alternate; }
+      radial-gradient(58rem 24rem at 18% -12%, rgba(124, 58, 237, 0.09), transparent 64%),
+      radial-gradient(48rem 22rem at 88% -10%, rgba(59, 130, 246, 0.07), transparent 62%);
   }
 
   .nav-light {
-    background: rgba(251, 250, 254, 0.88);
+    background: rgba(244, 243, 246, 0.88);
     backdrop-filter: blur(16px) saturate(150%);
     -webkit-backdrop-filter: blur(16px) saturate(150%);
-    border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+    border-bottom: 1px solid rgba(11, 10, 26, 0.08);
   }
 
   .card {
-    /* Slightly translucent so the mesh reads through — glass, on light. */
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    border: 1px solid rgba(17, 24, 39, 0.07);
+    background: #FFFFFF;
+    border: 1px solid rgba(11, 10, 26, 0.08);
     border-radius: 16px;
-    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04),
-                0 8px 24px -16px rgba(17, 24, 39, 0.18);
+    box-shadow: 0 1px 2px rgba(11, 10, 26, 0.03),
+                0 10px 28px -20px rgba(11, 10, 26, 0.14);
   }
 
   .stat {
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    border: 1px solid rgba(17, 24, 39, 0.07);
+    background: #FFFFFF;
+    border: 1px solid rgba(11, 10, 26, 0.08);
     border-radius: 16px;
     padding: 20px 22px;
-    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04),
-                0 8px 24px -16px rgba(17, 24, 39, 0.18);
-    transition: transform 0.45s var(--ease-out-expo),
-                box-shadow 0.45s var(--ease-out-expo);
+    box-shadow: 0 1px 2px rgba(11, 10, 26, 0.03),
+                0 10px 28px -20px rgba(11, 10, 26, 0.14);
+    transition: transform 0.35s var(--ease-out-expo),
+                box-shadow 0.35s var(--ease-out-expo),
+                border-color 0.25s ease;
   }
   .stat:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 1px 2px rgba(17, 24, 39, 0.05),
-                0 20px 44px -22px rgba(124, 58, 237, 0.4);
+    transform: translateY(-2px);
+    border-color: rgba(11, 10, 26, 0.14);
+    box-shadow: 0 2px 4px rgba(11, 10, 26, 0.04),
+                0 18px 36px -22px rgba(11, 10, 26, 0.22);
   }
 
   /* Figures are data: mono, tabular, so they don't jitter as they update. */

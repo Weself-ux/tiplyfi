@@ -19,6 +19,7 @@ export default [
   route('api/tips/prepare', './api/tips/prepare/route.js'),
   route('api/tips/confirm', './api/tips/confirm/route.js'),
   route('api/tips/escrow', './api/tips/escrow/route.js'),
+  route('api/tips/test-tip', './api/tips/test-tip/route.js'),
   route('api/cron/index-tips', './api/cron/index-tips/route.js'),
   route('api/user/check-username', './api/user/check-username/route.js'),
   route('api/user/fee-mode', './api/user/fee-mode/route.js'),

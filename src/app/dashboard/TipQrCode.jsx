@@ -41,7 +41,7 @@ async function drawBranded(canvas, link, size) {
   ctx.drawImage(logo, cx - markSize / 2, cy - markSize / 2, markSize, markSize);
 }
 
-export default function TipQrCode({ link, username }) {
+export default function TipQrCode({ link, username, dark = false }) {
   const canvasRef = useRef(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
@@ -74,16 +74,24 @@ export default function TipQrCode({ link, username }) {
 
   return (
     <div className="flex-shrink-0 flex flex-col items-center gap-1.5">
-      <div className="w-24 h-24 rounded-xl bg-white border border-[rgba(17,24,39,0.08)] flex items-center justify-center overflow-hidden">
+      <div
+        className={`w-24 h-24 rounded-xl bg-white flex items-center justify-center overflow-hidden ${
+          dark
+            ? "p-1 shadow-md border border-white/15"
+            : "border border-[rgba(17,24,39,0.08)]"
+        }`}
+      >
         <canvas ref={canvasRef} />
       </div>
       <button
         type="button"
         onClick={download}
         disabled={!ready}
-        className="text-[11px] font-medium text-[#7c3aed] hover:underline disabled:opacity-40"
+        className={`text-[11px] font-medium hover:underline disabled:opacity-40 ${
+          dark ? "text-white/75 hover:text-white" : "text-[#6D28D9]"
+        }`}
       >
-        Download
+        Download QR
       </button>
     </div>
   );
