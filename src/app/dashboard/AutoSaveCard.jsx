@@ -197,17 +197,17 @@ export default function AutoSaveCard() {
   return (
     <div>
       <p className="text-sm text-[#6B7280] mb-4">
-        Set a rule to route 10–50% of your net USDC tips into your non-custodial
-        SafeMi Flex vault on Arc (up to 500 USDC/UTC day; 0.10 USDC stays in
-        your wallet for Arc gas). Turning it off takes one on-chain approval
-        (requires USDC gas). Arc Testnet — test USDC with no real value.
+        Automatically set aside 10–50% of each net USDC tip into your SafeMi
+        Flex vault (up to 500 USDC/day; 0.10 USDC stays in your wallet for Arc
+        network fees). Only you control it, and turning it off takes one quick
+        approval. Arc Testnet — test USDC with no real value.
       </p>
 
       {enabled ? (
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between bg-[#F0FDF4] border border-[#BBF7D0] rounded-lg px-4 py-3">
             <span className="text-sm font-medium text-[#166534]">
-              On — routing {state.pct}% of net tips (500 USDC/UTC day cap)
+              On — saving {state.pct}% of each net tip (up to 500 USDC/day)
             </span>
           </div>
           <button
@@ -227,8 +227,8 @@ export default function AutoSaveCard() {
                   Pending your first tip — {intentPct}% saved
                 </p>
                 <p className="text-xs text-[#6D28D9]/85 mt-0.5">
-                  No gas needed yet. Once Tip #1 lands in your wallet, tap once
-                  to activate on-chain.
+                  No network fee needed yet. Once your first tip arrives, tap
+                  once to turn it on.
                 </p>
               </div>
               <button
@@ -295,7 +295,7 @@ export default function AutoSaveCard() {
                   {intentPct}% auto-save
                 </p>
                 <p className="text-xs text-[#047857] mt-0.5">
-                  One Circle approval registers your non-custodial rule on Arc.
+                  One quick approval turns on your personal auto-save rule.
                 </p>
               </div>
               <button

@@ -57,7 +57,7 @@ function Section({ children, className = "", tone = "none", tonePosition = "cent
       {tone !== "none" && <SectionBg tone={tone} position={tonePosition} />}
       <section
         ref={ref}
-        className={`relative max-w-[1180px] mx-auto px-6 ${className}`}
+        className={`relative max-w-[1280px] mx-auto px-6 ${className}`}
         style={{
           opacity: seen ? 1 : 0,
           transform: seen ? "translateY(0)" : "translateY(28px)",
@@ -115,37 +115,37 @@ export default function LandingPage() {
       {/* ── Zone 1: Nav + Hero (Ash) ────────────────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
         <nav
-          className="max-w-[1180px] mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-3 fade"
+          className="max-w-[1280px] mx-auto px-4 sm:px-6 h-20 lg:h-24 flex items-center justify-between gap-3 fade"
           style={{ "--d": "0.1s" }}
         >
           <div className="flex items-center gap-4 min-w-0 flex-shrink-0">
-            <Logo size={30} showWord className="text-white" />
+            <Logo size={32} showWord className="text-white" />
             <span className="hidden sm:flex items-center gap-1.5 glass rounded-full px-3 py-1">
               <span
                 className="w-1.5 h-1.5 rounded-full settle-pulse"
                 style={{ background: "var(--settle)" }}
               />
-              <span className="font-mono-t text-[10px] text-settle">
+              <span className="font-mono-t text-[10px] lg:text-[11px] text-settle">
                 Live on Arc Testnet
               </span>
             </span>
           </div>
-          <div className="flex items-center gap-3 sm:gap-7 flex-shrink-0">
+          <div className="flex items-center gap-3 sm:gap-7 lg:gap-8 flex-shrink-0">
             <button
               onClick={() => (window.location.href = "/howitworks")}
-              className="hidden sm:inline-block text-sm text-[var(--muted)] hover:text-white transition-colors whitespace-nowrap"
+              className="hidden sm:inline-block text-sm lg:text-[15px] text-[var(--muted)] hover:text-white transition-colors whitespace-nowrap"
             >
               How it works
             </button>
             <button
               onClick={() => (window.location.href = "/login")}
-              className="text-sm text-[var(--muted)] hover:text-white transition-colors whitespace-nowrap"
+              className="text-sm lg:text-[15px] text-[var(--muted)] hover:text-white transition-colors whitespace-nowrap"
             >
               Sign in
             </button>
             <button
               onClick={() => (window.location.href = "/signup")}
-              className="btn-primary btn-black text-xs sm:text-sm font-semibold px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full whitespace-nowrap"
+              className="btn-primary btn-black text-xs sm:text-sm lg:text-[15px] font-semibold px-3.5 sm:px-5 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-full whitespace-nowrap"
             >
               Get your link
             </button>
@@ -153,7 +153,7 @@ export default function LandingPage() {
         </nav>
 
         {/* ── Hero ──────────────────────────────────────────────── */}
-        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-20 sm:pb-28 grid lg:grid-cols-[58%_42%] gap-12 sm:gap-14 items-center">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20 pb-20 sm:pb-28 lg:pb-32 grid lg:grid-cols-[58%_42%] gap-12 sm:gap-14 lg:gap-16 items-center">
           <div className="min-w-0">
             <p className="eyebrow text-[var(--violet-lo)] rise" style={{ "--d": "0.15s" }}>
               USDC on Arc
@@ -161,7 +161,7 @@ export default function LandingPage() {
               <span className="text-settle">settles in under a second</span>
             </p>
 
-            <h1 className="display-xl text-white text-[clamp(2.1rem,6.2vw,5rem)] sm:text-[clamp(2.9rem,6.2vw,5rem)] mt-6">
+            <h1 className="display-xl text-white text-[clamp(2.1rem,6.2vw,5rem)] sm:text-[clamp(2.9rem,6.2vw,5rem)] lg:text-[clamp(3.6rem,5.6vw,5.6rem)] mt-6">
               <span className="block overflow-hidden">
                 <span className="reveal-line" style={{ "--d": "0.25s" }}>
                   Every tip lands
@@ -183,7 +183,7 @@ export default function LandingPage() {
             </h1>
 
             <p
-              className="text-[var(--muted)] text-[17px] leading-relaxed mt-7 max-w-[440px] rise"
+              className="text-[var(--muted)] text-[17px] lg:text-[19px] leading-relaxed mt-7 max-w-[440px] lg:max-w-[500px] rise"
               style={{ "--d": "0.7s" }}
             >
               Share one link. Supporters send USDC straight to you — no account,
@@ -192,8 +192,8 @@ export default function LandingPage() {
 
             {/* The signature: claim your link */}
             <div className="mt-9 rise" style={{ "--d": "0.85s" }}>
-              <div className="glass glass-lit rounded-2xl p-1.5 flex items-center gap-1.5 sm:gap-2 max-w-[520px] w-full focus-within:border-[rgba(109,40,217,0.45)] transition-colors">
-                <span className="font-mono-t text-[13px] sm:text-[15px] text-[var(--muted)] pl-2.5 sm:pl-4 select-none whitespace-nowrap">
+              <div className="glass glass-lit rounded-2xl p-1.5 flex items-center gap-1.5 sm:gap-2 max-w-[520px] lg:max-w-[560px] w-full focus-within:border-[rgba(109,40,217,0.45)] transition-colors">
+                <span className="font-mono-t text-[13px] sm:text-[15px] lg:text-[16px] text-[var(--muted)] pl-2.5 sm:pl-4 select-none whitespace-nowrap">
                   tiplyfi.app/
                 </span>
                 <input
@@ -206,19 +206,19 @@ export default function LandingPage() {
                   placeholder="yourname"
                   maxLength={30}
                   aria-label="Choose your Tiplyfi username"
-                  className="flex-1 bg-transparent font-mono-t text-[13px] sm:text-[15px] text-white placeholder:text-[rgba(139,138,165,0.5)] py-2.5 sm:py-3 min-w-0"
+                  className="flex-1 bg-transparent font-mono-t text-[13px] sm:text-[15px] lg:text-[16px] text-white placeholder:text-[rgba(139,138,165,0.5)] py-2.5 sm:py-3 lg:py-3.5 min-w-0"
                 />
                 <button
                   onClick={claim}
-                  className="btn-primary btn-black text-xs sm:text-sm font-semibold px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl flex items-center gap-1 sm:gap-1.5 flex-shrink-0 whitespace-nowrap"
+                  className="btn-primary btn-black text-xs sm:text-sm lg:text-[15px] font-semibold px-3 sm:px-5 lg:px-6 py-2.5 sm:py-3 lg:py-3.5 rounded-xl flex items-center gap-1 sm:gap-1.5 flex-shrink-0 whitespace-nowrap"
                 >
                   Claim <ArrowRight size={15} />
                 </button>
               </div>
-              <p className="text-xs text-[rgba(139,138,165,0.75)] mt-3 pl-1">
+              <p className="text-xs lg:text-[13px] text-[rgba(139,138,165,0.75)] mt-3 pl-1">
                 Free. Sign in with Google and your wallet is created for you.
               </p>
-              <p className="text-xs text-[rgba(139,138,165,0.55)] mt-2 pl-1">
+              <p className="text-xs lg:text-[13px] text-[rgba(139,138,165,0.55)] mt-2 pl-1">
                 Running on Arc Testnet — tips use test USDC with no real value.
               </p>
             </div>
@@ -227,7 +227,7 @@ export default function LandingPage() {
           {/* Live preview of the page being claimed */}
           <div className="rise lg:mt-10" style={{ "--d": "0.55s" }}>
             <div
-              className="glass glass-lit rounded-[26px] overflow-hidden max-w-[380px] mx-auto"
+              className="glass glass-lit rounded-[26px] overflow-hidden max-w-[380px] lg:max-w-[420px] mx-auto"
               style={{
                 transform: "rotate(1.6deg)",
                 boxShadow: "0 32px 70px -34px rgba(11,10,26,0.32)",
@@ -320,8 +320,8 @@ export default function LandingPage() {
                 className="glass glass-lit rounded-2xl p-6 hover:border-[rgba(109,40,217,0.35)] transition-colors duration-500"
               >
                 <Check size={16} className="text-settle mb-4" />
-                <h3 className="display-md text-white text-[16px] mb-2">{c.t}</h3>
-                <p className="text-sm text-[var(--muted)] leading-relaxed">{c.d}</p>
+                <h3 className="display-md text-white text-[16px] lg:text-[18px] mb-2">{c.t}</h3>
+                <p className="text-sm lg:text-[15px] text-[var(--muted)] leading-relaxed">{c.d}</p>
               </div>
             ))}
           </div>
@@ -346,13 +346,13 @@ export default function LandingPage() {
                 <br />
                 where fees hurt.
               </h2>
-              <p className="text-[var(--muted)] leading-relaxed mt-6 max-w-[380px]">
+              <p className="text-[var(--muted)] text-[15px] lg:text-[16px] leading-relaxed mt-6 max-w-[380px] lg:max-w-[440px]">
                 Card platforms take a percentage, then a payment processor takes
                 another percentage plus a flat charge. That flat charge doesn't
                 care that the tip was small — which is why a tip can
                 lose most of its value on the way to you.
               </p>
-              <p className="text-[var(--muted)] leading-relaxed mt-4 max-w-[380px]">
+              <p className="text-[var(--muted)] text-[15px] lg:text-[16px] leading-relaxed mt-4 max-w-[380px] lg:max-w-[440px]">
                 Tiplyfi charges one flat percentage — no processor cut and no fixed 30-cent surcharge.
               </p>
             </div>
@@ -434,10 +434,10 @@ export default function LandingPage() {
                 <span className="font-mono-t text-xs text-[var(--violet-lo)]">
                   {s.n}
                 </span>
-                <h3 className="display-md text-white text-[18px] mt-4 mb-2">
+                <h3 className="display-md text-white text-[18px] lg:text-[20px] mt-4 mb-2">
                   {s.t}
                 </h3>
-                <p className="text-sm text-[var(--muted)] leading-relaxed">{s.d}</p>
+                <p className="text-sm lg:text-[15px] text-[var(--muted)] leading-relaxed">{s.d}</p>
               </div>
             ))}
           </div>
@@ -483,13 +483,13 @@ export default function LandingPage() {
                 },
               ].map((f) => (
                 <details key={f.q} className="group py-5">
-                  <summary className="flex items-start justify-between gap-6 cursor-pointer list-none text-white text-[15px] font-medium marker:hidden">
+                  <summary className="flex items-start justify-between gap-6 cursor-pointer list-none text-white text-[15px] lg:text-[16px] font-medium marker:hidden">
                     {f.q}
                     <span className="text-[var(--violet-lo)] text-xl leading-none flex-shrink-0 transition-transform duration-300 group-open:rotate-45">
                       +
                     </span>
                   </summary>
-                  <p className="text-sm text-[var(--muted)] leading-relaxed mt-3 pr-10">
+                  <p className="text-sm lg:text-[15px] text-[var(--muted)] leading-relaxed mt-3 pr-10">
                     {f.a}
                   </p>
                 </details>
@@ -525,7 +525,7 @@ export default function LandingPage() {
       {/* ── Zone 7: Footer (Ash; redundant CTA removed) ─────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
         <footer className="border-t border-[var(--line)]">
-          <div className="max-w-[1180px] mx-auto px-6 py-10 flex flex-wrap justify-between gap-y-8">
+          <div className="max-w-[1280px] mx-auto px-6 py-10 flex flex-wrap justify-between gap-y-8">
             <div>
               <Logo size={28} showWord className="text-white" />
               <div className="flex items-center gap-2 mt-3">

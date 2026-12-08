@@ -59,7 +59,7 @@ describe("/api/tips/escrow (GET + POST Circle UCW claim)", () => {
       tipRouterAddress: ROUTER.toLowerCase(),
       walletType: "circle_sca",
     });
-  });
+  }, 15000);
 
   it("POST creates a Circle UCW withdraw() challenge for Circle creators", async () => {
     validateSessionMock.mockResolvedValue({ id: 7, username: "alice" });

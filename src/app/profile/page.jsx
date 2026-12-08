@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Copy, Loader2, Pencil } from "lucide-react";
+import { toast } from "sonner";
 import useSession from "../../utils/useSession";
 
 const ACCENTS = [
@@ -97,6 +98,12 @@ export default function ProfilePage() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    if (!loading && !user) {
+      window.location.href = "/login";
+    }
+  }, [loading, user]);
+
+  useEffect(() => {
     const token = localStorage.getItem("tiplyfi_token");
     if (!token) return;
     fetch("/api/user/profile", {
@@ -136,7 +143,7 @@ export default function ProfilePage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 1800);
     } catch {
-      alert("Could not save. Please try again.");
+      toast.error("Could not save. Please try again.");
     }
   }
 
@@ -156,7 +163,6 @@ export default function ProfilePage() {
   }
 
   if (!user) {
-    if (typeof window !== "undefined") window.location.href = "/login";
     return null;
   }
 
@@ -171,7 +177,7 @@ export default function ProfilePage() {
   return (
     <div className="page-light">
       <nav className="nav-light sticky top-0 z-50">
-        <div className="max-w-[980px] mx-auto px-6 flex items-center gap-3 h-14">
+        <div className="max-w-[1080px] mx-auto px-4 sm:px-6 flex items-center gap-3 h-14">
           <button
             onClick={() => (window.location.href = "/dashboard")}
             className="text-[#6B7280] hover:text-[#111827] transition-colors"
@@ -190,7 +196,7 @@ export default function ProfilePage() {
         </div>
       </nav>
 
-      <div className="max-w-[980px] mx-auto px-6 py-8">
+      <div className="max-w-[1080px] mx-auto px-4 sm:px-6 py-8">
         <div
           className="rounded-2xl overflow-hidden mb-6 flex items-center gap-4 px-6 py-4"
           style={{ background: `linear-gradient(90deg, ${accent}, #3b82f6)` }}
@@ -226,7 +232,7 @@ export default function ProfilePage() {
             </div>
             <button
               onClick={() =>
-                alert("Profile photos are coming soon. Your initial is used for now.")
+                toast.info("Profile photos are coming soon — we'll use your initial for now.")
               }
               className="w-full py-2.5 text-sm font-medium text-[#374151] border border-[#E5E7EB] rounded-lg hover:border-[#7c3aed] transition-colors mb-2"
             >

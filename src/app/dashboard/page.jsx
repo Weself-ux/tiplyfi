@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   Copy,
   Check,
@@ -531,7 +532,7 @@ export default function Dashboard() {
           userToken: session.userToken,
           encryptionKey: session.encryptionKey,
         });
-        alert("Claim submitted. Your balance will update shortly.");
+        toast.success("Claim submitted. Your balance will update shortly.");
         return;
       }
 
@@ -542,7 +543,7 @@ export default function Dashboard() {
       const { ensureArcChain } = await import("../../utils/chainSwitch");
       const { provider, address } = await connectWallet("metamask");
       if (address.toLowerCase() !== user.walletAddress.toLowerCase()) {
-        alert(
+        toast.error(
           "Connect the wallet that matches your Tiplyfi address to claim these tips.",
         );
         return;
@@ -560,9 +561,9 @@ export default function Dashboard() {
           },
         ],
       });
-      alert("Claim submitted. Your balance will update shortly.");
+      toast.success("Claim submitted. Your balance will update shortly.");
     } catch (err) {
-      alert("Claim failed: " + (err?.message || "unknown error"));
+      toast.error("Claim failed: " + (err?.message || "unknown error"));
     }
   }
 
@@ -590,7 +591,7 @@ export default function Dashboard() {
           WebkitBackdropFilter: "blur(16px) saturate(160%)",
         }}
       >
-        <div className="max-w-[1000px] mx-auto px-6 flex items-center justify-between h-16">
+        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
           <button
             onClick={() => (window.location.href = "/")}
             className="display-md text-[17px] text-[#111827] flex items-center gap-2.5"
@@ -647,7 +648,7 @@ export default function Dashboard() {
         </div>
       </nav>
 
-      <div className="max-w-[1000px] mx-auto px-6 py-8">
+      <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8">
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-2xl font-semibold text-[#111827] tracking-tight">
@@ -690,9 +691,10 @@ export default function Dashboard() {
                   {autosaveState.intentPct}% auto-save
                 </p>
                 <p className="text-xs text-[#047857] mt-0.5">
-                  Routes {autosaveState.intentPct}% of future net USDC tips into
-                  your non-custodial SafeMi Flex vault (up to 500 USDC/UTC day;
-                  keeps 0.10 USDC for Arc gas).
+                  Automatically sets aside {autosaveState.intentPct}% of each
+                  future net USDC tip into your SafeMi Flex vault (up to 500
+                  USDC/day; 0.10 USDC stays in your wallet for Arc network
+                  fees).
                 </p>
                 {intentStatus && (
                   <p className="text-xs text-[#065F46] font-medium mt-1.5">
@@ -788,64 +790,61 @@ export default function Dashboard() {
         {activeTab === "overview" && (
           <div className="space-y-4">
             {/* Share link */}
-            {true && (
-          <div
-            className="card p-6 mb-6 rise"
-            style={{
-              "--d": "0.02s",
-              background:
-                "linear-gradient(120deg, rgba(124,58,237,0.10), rgba(59,130,246,0.08))",
-              borderColor: "rgba(124,58,237,0.22)",
-            }}
-          >
-            <h3 className="display-md text-[#111827] text-[17px] mb-1">
-              Your link is live. Now put it somewhere.
-            </h3>
-            <p className="text-sm text-[#6B7280] mb-4 max-w-[520px]">
-              Nobody can tip you until they can find you. Creators who add
-              their link to a bio on day one get their first tip far sooner.
-            </p>
+            <div
+              className="card p-6 mb-6 rise"
+              style={{
+                "--d": "0.02s",
+                background:
+                  "linear-gradient(120deg, rgba(124,58,237,0.10), rgba(59,130,246,0.08))",
+                borderColor: "rgba(124,58,237,0.22)",
+              }}
+            >
+              <h3 className="display-md text-[#111827] text-[17px] mb-1">
+                Share your link
+              </h3>
+              <p className="text-sm text-[#6B7280] mb-4 max-w-[540px]">
+                Add your link to your bio, stream panel, or video description
+                so fans know where to tip you.
+              </p>
 
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex-1 flex items-center gap-2">
-                <code className="flex-1 font-mono-t text-[13px] text-[#374151] bg-white/70 border border-[rgba(17,24,39,0.08)] rounded-xl px-3 py-2.5 truncate">
-                  {tipLink}
-                </code>
-                <button
-                  onClick={copyLink}
-                  className="btn-primary px-4 py-2.5 rounded-xl text-sm font-semibold flex-shrink-0"
-                >
-                  {copied ? "Copied" : "Copy"}
-                </button>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+                <div className="flex-1 min-w-0 flex items-center gap-2">
+                  <code className="flex-1 min-w-0 font-mono-t text-[13px] text-[#374151] bg-white/70 border border-[rgba(17,24,39,0.08)] rounded-xl px-3 py-2.5 truncate">
+                    {tipLink}
+                  </code>
+                  <button
+                    onClick={copyLink}
+                    className="btn-primary px-4 py-2.5 rounded-xl text-sm font-semibold flex-shrink-0"
+                  >
+                    {copied ? "Copied" : "Copy"}
+                  </button>
+                </div>
+                <div className="self-start sm:self-auto flex-shrink-0">
+                  <TipQrCode link={tipLink} username={user.username} />
+                </div>
               </div>
-              <TipQrCode link={tipLink} username={user.username} />
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-[#9CA3AF] mr-1">Post to</span>
-              {[
-                ["x", "X"],
-                ["whatsapp", "WhatsApp"],
-                ["telegram", "Telegram"],
-              ].map(([id, label]) => (
-                <button
-                  key={id}
-                  onClick={() => shareTo(id)}
-                  className="px-3 py-1.5 text-xs font-medium text-[#374151] bg-white/70 border border-[rgba(17,24,39,0.08)] rounded-lg hover:border-[#C4B5FD] hover:text-[#111827] transition-colors"
-                >
-                  {label}
-                </button>
-              ))}
-              
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-[#9CA3AF] mr-1">Post to</span>
+                {[
+                  ["x", "X"],
+                  ["whatsapp", "WhatsApp"],
+                  ["telegram", "Telegram"],
+                ].map(([id, label]) => (
+                  <button
+                    key={id}
+                    onClick={() => shareTo(id)}
+                    className="px-3 py-1.5 text-xs font-medium text-[#374151] bg-white/70 border border-[rgba(17,24,39,0.08)] rounded-lg hover:border-[#C4B5FD] hover:text-[#111827] transition-colors"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-[#9CA3AF] mt-3">
+                On Instagram, TikTok, or YouTube, paste your link straight into
+                your bio or channel links.
+              </p>
             </div>
-            <p className="text-xs text-[#9CA3AF] mt-3">
-              For Instagram, TikTok and other social medias copy the link and paste it into your
-              bio.
-            </p>
-            <div className="hidden">
-            </div>
-          </div>
-        )}
 
             {/* Recent Activity */}
             <div className="card p-6">

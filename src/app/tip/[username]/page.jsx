@@ -252,7 +252,7 @@ export default function TipPage({ params }) {
       return;
     }
     if (topUpEntries.length === 0) {
-      setStatus("Add at least one chain to deposit from.");
+      setStatus("Pick at least one network to add USDC from.");
       return;
     }
     setLoading(true);
@@ -379,7 +379,7 @@ export default function TipPage({ params }) {
           }
 
           if (needsDeposit && topUpEntries.length > 0) {
-            setStatus("Depositing to your Gateway balance...");
+            setStatus("Adding USDC to your Unified balance...");
             await depositMultiple({
               provider: wallet.provider,
               entries: topUpEntries,
@@ -553,7 +553,7 @@ export default function TipPage({ params }) {
       />
 
       <div
-        className="glass glass-lit rounded-[26px] w-full max-w-[880px] overflow-hidden rise grid md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]"
+        className="glass glass-lit rounded-[26px] w-full max-w-[960px] overflow-hidden rise grid md:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]"
         style={{ boxShadow: "0 50px 110px -45px rgba(0,0,0,0.95)" }}
       >
         {/* ── Creator ───────────────────────────────────────────── */}
@@ -740,9 +740,9 @@ export default function TipPage({ params }) {
               <div className="mb-4">
                 <p className="eyebrow text-[var(--muted)] mb-2">Network</p>
                 <p className="text-[11px] text-[var(--muted)] mb-2 leading-relaxed">
-                  Choose Unified to deposit USDC from one or more supported chains into your Circle
-                  Gateway balance, then tip from it — the creator always
-                  receives USDC on Arc.
+                  Choose Unified to add USDC from one or more supported networks
+                  into your Circle Unified balance, then tip from it — the
+                  creator always receives USDC on Arc.
                 </p>
                 <div className="flex flex-wrap gap-1.5 mb-3">
                   {NETWORKS.map((n) => {
@@ -794,11 +794,11 @@ export default function TipPage({ params }) {
                 </div>
                 {crossChainSource && network === "unified" && (
                   <p className="text-[11px] text-[var(--muted)] mb-3 leading-relaxed">
-                    Using{" "}
+                    Sending via{" "}
                     <span className="text-white font-medium">
-                      Circle Gateway Unified
+                      Unified balance
                     </span>{" "}
-                    (recommended) from{" "}
+                    (fastest) from{" "}
                     {NETWORKS.find((n) => n.id === crossChainSource)?.label ||
                       crossChainSource}
                     .{" "}
@@ -807,15 +807,15 @@ export default function TipPage({ params }) {
                       onClick={() => setNetwork(crossChainSource)}
                       className="text-[var(--settle)] hover:underline"
                     >
-                      Use direct CCTP bridge instead
+                      Prefer a direct bridge instead?
                     </button>
                   </p>
                 )}
                 {CCTP_SOURCE_CHAINS.includes(network) && (
                   <p className="text-[11px] text-[var(--muted)] mb-3 leading-relaxed">
-                    Direct CCTP bridge from{" "}
+                    Using direct bridge from{" "}
                     {NETWORKS.find((n) => n.id === network)?.label || network}{" "}
-                    (slower).{" "}
+                    (takes a few minutes).{" "}
                     <button
                       type="button"
                       onClick={() => {
@@ -825,7 +825,7 @@ export default function TipPage({ params }) {
                       }}
                       className="text-[var(--settle)] hover:underline"
                     >
-                      Switch to Gateway Unified (recommended)
+                      Switch to Unified balance (faster)
                     </button>
                   </p>
                 )}
@@ -900,12 +900,12 @@ export default function TipPage({ params }) {
               <div className="mb-4 glass rounded-lg p-3">
                 <p className="text-[12px] text-white font-medium mb-1">
                   {topUpMode === "standalone"
-                    ? "Add to your Gateway balance"
-                    : "Top up your Gateway balance"}
+                    ? "Add to your Unified balance"
+                    : "Top up your Unified balance"}
                 </p>
                 <p className="text-[11px] text-[var(--muted)] mb-3">
-                  Deposit from as many chains as you hold USDC on — each is
-                  its own network switch and signature.
+                  Add USDC from one or more networks — your wallet will ask you
+                  to confirm each one.
                 </p>
 
                 {topUpEntries.length > 0 && (
@@ -985,7 +985,7 @@ export default function TipPage({ params }) {
                       className="flex-[2] py-2 text-[12px] font-bold text-white rounded-lg disabled:opacity-50"
                       style={{ background: accent }}
                     >
-                      {loading ? "Depositing..." : "Deposit to Gateway"}
+                      {loading ? "Adding USDC..." : "Add to Unified balance"}
                     </button>
                   ) : (
                     <button
@@ -994,7 +994,7 @@ export default function TipPage({ params }) {
                       className="flex-[2] py-2 text-[12px] font-bold text-white rounded-lg disabled:opacity-50"
                       style={{ background: accent }}
                     >
-                      {loading ? "Working..." : "Deposit & Tip"}
+                      {loading ? "Working..." : "Add USDC & Tip"}
                     </button>
                   )}
                 </div>
@@ -1004,7 +1004,7 @@ export default function TipPage({ params }) {
             {topUpDone && (
               <div className="mb-4 flex items-center justify-between bg-[rgba(45,212,167,0.1)] border border-[rgba(45,212,167,0.3)] rounded-lg px-3 py-2">
                 <span className="text-[12px] text-[var(--settle)]">
-                  Added to your Gateway balance. Tip whenever you're ready.
+                  Added to your Unified balance. Tip whenever you're ready.
                 </span>
                 <button
                   onClick={() => setTopUpDone(false)}
@@ -1196,7 +1196,7 @@ export default function TipPage({ params }) {
                   Report this page
                 </h3>
                 <p className="text-xs text-[var(--muted)] mb-5">
-                  You don't need an account.
+                  Reports are anonymous and reviewed by our team.
                 </p>
                 <div className="space-y-2 mb-4">
                   {[

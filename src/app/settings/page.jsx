@@ -1,10 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import useSession from "../../utils/useSession";
 import AutoSaveCard from "../dashboard/AutoSaveCard";
 import TipSplitCard from "./TipSplitCard";
 import LiveStreamToggle from "./LiveStreamToggle";
+
+const UPCOMING_SETTINGS = [
+  "Change password",
+  "Change email",
+  "Delete account",
+  "Withdraw to bank account",
+  "Accept card and bank tips",
+  "Accept tips in any token",
+  "Email me about new tips",
+  "Minimum amount for notifications",
+  "Webhook URL",
+  "PIN and recovery",
+  "Linked accounts",
+  "Auto-withdraw above a threshold",
+  "Embedded tip widget",
+  "Recurring tips",
+  "Creator API",
+];
 
 const CURRENCIES = [
   { code: "USD", label: "US Dollar" },
@@ -133,7 +152,7 @@ function FeeToggle() {
       if (!res.ok) throw new Error();
       queryClient.invalidateQueries({ queryKey: ["feeMode"] });
     } catch {
-      alert("Could not save. Please try again.");
+      toast.error("Could not save. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -198,6 +217,13 @@ export default function SettingsPage() {
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [upcomingOpen, setUpcomingOpen] = useState(false);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      window.location.href = "/login";
+    }
+  }, [loading, user]);
 
   const { data: prefs } = useQuery({
     queryKey: ["preferences"],
@@ -230,7 +256,7 @@ export default function SettingsPage() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch {
-      alert("Could not save. Please try again.");
+      toast.error("Could not save. Please try again.");
     } finally {
       setSaving(false);
     }
@@ -245,7 +271,6 @@ export default function SettingsPage() {
   }
 
   if (!user) {
-    if (typeof window !== "undefined") window.location.href = "/login";
     return null;
   }
 
@@ -259,7 +284,7 @@ export default function SettingsPage() {
   return (
     <div className="page-light">
       <nav className="nav-light sticky top-0 z-50">
-        <div className="max-w-[900px] mx-auto px-6 flex items-center gap-3 h-14">
+        <div className="max-w-[1040px] mx-auto px-4 sm:px-6 flex items-center gap-3 h-14">
           <button
             onClick={() => (window.location.href = "/dashboard")}
             className="text-[#6B7280] hover:text-[#111827] transition-colors"
@@ -275,25 +300,19 @@ export default function SettingsPage() {
         </div>
       </nav>
 
-      <div className="max-w-[900px] mx-auto px-6 py-8">
+      <div className="max-w-[1040px] mx-auto px-4 sm:px-6 py-8">
         <Section title="Account">
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid sm:grid-cols-3 gap-3">
             <InfoCell label="Email" value={user.email} />
             <InfoCell label="Username" value={`@${user.username}`} />
             <InfoCell label="Member since" value={memberSince} />
-            <SoonRow label="Change password" />
-            <SoonRow label="Change email" />
-            <SoonRow label="Delete account" />
           </div>
         </Section>
 
         <Section title="Fee">
           <FeeToggle />
           <div className="grid sm:grid-cols-2 gap-3 mt-5 pt-5 border-t border-[#F3F4F6]">
-            <SoonRow label="Withdraw to bank account" />
-            <SoonRow label="Accept card and bank tips" />
             <LiveRow label="Accept tips from any chain" />
-            <SoonRow label="Accept tips in any token" />
           </div>
         </Section>
 
@@ -309,8 +328,7 @@ export default function SettingsPage() {
             />
             <PreferenceSelect
               label="Language"
-              note="Translations are rolling out soon. 
-              Your choice is saved now."
+              note="Translations are rolling out soon. Your choice is saved now."
               options={LANGUAGES}
               value={prefs?.language || "en"}
               onChange={(v) => savePreference({ language: v })}
@@ -319,32 +337,17 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <Section title="Notifications">
-          <div className="grid sm:grid-cols-2 gap-3">
-            <SoonRow label="Email me about new tips" />
-            <SoonRow label="Minimum amount for notifications" />
-            <SoonRow label="Webhook URL" />
-          </div>
-        </Section>
-
         <Section title="Security">
           <div className="grid sm:grid-cols-2 gap-3">
             <LinkRow label="Wallet key" href="/dashboard" cta="Manage in Wallet" />
-            <SoonRow label="PIN and recovery" />
-            <SoonRow label="Linked accounts" />
           </div>
         </Section>
 
         <Section title="Automation">
-          <div className="pb-4 mb-4 border-b border-[#F3F4F6]">
-            <p className="text-sm font-medium text-[#111827] mb-3">
-              Auto-save a share of every tip
-            </p>
-            <AutoSaveCard />
-          </div>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <SoonRow label="Auto-withdraw above a threshold" />
-          </div>
+          <p className="text-sm font-medium text-[#111827] mb-3">
+            Auto-save a share of every tip
+          </p>
+          <AutoSaveCard />
         </Section>
 
         <Section title="Tip split" badge="Config only">
@@ -353,12 +356,42 @@ export default function SettingsPage() {
 
         <Section title="Integrations">
           <div className="grid sm:grid-cols-2 gap-3">
-            <SoonRow label="Embedded tip widget" />
-            <SoonRow label="Recurring tips" />
             <LiveStreamToggle />
-            <SoonRow label="Creator API" />
           </div>
         </Section>
+
+        <div className="card p-6 mb-4">
+          <button
+            type="button"
+            onClick={() => setUpcomingOpen((open) => !open)}
+            aria-expanded={upcomingOpen}
+            className="w-full flex items-center justify-between gap-3 text-left"
+          >
+            <div>
+              <h2 className="text-base font-semibold text-[#111827]">
+                Coming next
+              </h2>
+              <p className="text-xs text-[#6B7280] mt-0.5">
+                {UPCOMING_SETTINGS.length} upcoming account, payout, and
+                notification features on the roadmap
+              </p>
+            </div>
+            <ChevronDown
+              size={18}
+              className={`text-[#6B7280] flex-shrink-0 transition-transform duration-200 ${
+                upcomingOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+
+          {upcomingOpen && (
+            <div className="grid sm:grid-cols-2 gap-3 mt-5 pt-5 border-t border-[#F3F4F6]">
+              {UPCOMING_SETTINGS.map((label) => (
+                <SoonRow key={label} label={label} />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

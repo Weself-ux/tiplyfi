@@ -42,30 +42,30 @@ export default function HowItWorks() {
     <div className="min-h-screen overflow-x-hidden">
       {/* ── Zone 1: Nav + Header + For you (Ash) ────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
-        <nav className="max-w-[1000px] mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+        <nav className="max-w-[1180px] mx-auto px-4 sm:px-6 h-20 lg:h-24 flex items-center justify-between gap-4">
           <button onClick={() => (window.location.href = "/")}>
-            <Logo size={30} showWord className="text-white" />
+            <Logo size={32} showWord className="text-white" />
           </button>
           <button
             onClick={() => (window.location.href = "/signup")}
-            className="btn-primary btn-black text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2 sm:py-2.5 rounded-full whitespace-nowrap"
+            className="btn-primary btn-black text-xs sm:text-sm lg:text-[15px] font-semibold px-4 sm:px-5 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-full whitespace-nowrap"
           >
             Get your link
           </button>
         </nav>
 
-        <div className="max-w-[1000px] mx-auto px-4 sm:px-6 pt-12 pb-24">
+        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 pt-12 lg:pt-16 pb-24">
           <p className="eyebrow text-[var(--violet-lo)] rise" style={{ "--d": "0.1s" }}>
             How it works
           </p>
           <h1
-            className="display-xl text-white text-[clamp(2.4rem,5.2vw,4rem)] mt-5 max-w-[720px] rise"
+            className="display-xl text-white text-[clamp(2.4rem,5.2vw,4.6rem)] mt-5 max-w-[780px] rise"
             style={{ "--d": "0.2s" }}
           >
             Payments without the payment company.
           </h1>
           <p
-            className="text-[var(--muted)] text-[17px] leading-relaxed mt-6 max-w-[520px] rise"
+            className="text-[var(--muted)] text-[17px] lg:text-[19px] leading-relaxed mt-6 max-w-[560px] rise"
             style={{ "--d": "0.3s" }}
           >
             Tiplyfi isn't a middleman holding your earnings until payout day.
@@ -81,10 +81,10 @@ export default function HowItWorks() {
                   <span className="font-mono-t text-xs text-[var(--violet-lo)]">
                     {s.n}
                   </span>
-                  <h3 className="display-md text-white text-[18px] mt-4 mb-2">
+                  <h3 className="display-md text-white text-[18px] lg:text-[20px] mt-4 mb-2">
                     {s.t}
                   </h3>
-                  <p className="text-sm text-[var(--muted)] leading-relaxed">
+                  <p className="text-sm lg:text-[15px] text-[var(--muted)] leading-relaxed">
                     {s.d}
                   </p>
                 </div>
@@ -96,16 +96,16 @@ export default function HowItWorks() {
 
       {/* ── Zone 2: For your supporters (Purple) ────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-purple)" }}>
-        <section className="max-w-[1000px] mx-auto px-6 py-20">
+        <section className="max-w-[1180px] mx-auto px-6 py-20">
           <p className="eyebrow text-[var(--muted)] mb-6">For your supporters</p>
           <div className="grid md:grid-cols-3 gap-5">
             {FAN_STEPS.map((s) => (
               <div key={s.n} className="glass rounded-2xl p-7">
                 <span className="font-mono-t text-xs text-settle">{s.n}</span>
-                <h3 className="display-md text-white text-[18px] mt-4 mb-2">
+                <h3 className="display-md text-white text-[18px] lg:text-[20px] mt-4 mb-2">
                   {s.t}
                 </h3>
-                <p className="text-sm text-[var(--muted)] leading-relaxed">
+                <p className="text-sm lg:text-[15px] text-[var(--muted)] leading-relaxed">
                   {s.d}
                 </p>
               </div>
@@ -116,13 +116,13 @@ export default function HowItWorks() {
 
       {/* ── Zone 3: Under the hood (Ash) ────────────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
-        <section className="max-w-[1000px] mx-auto px-6 py-20 grid lg:grid-cols-[42%_58%] gap-14 items-start">
+        <section className="max-w-[1180px] mx-auto px-6 py-20 grid lg:grid-cols-[42%_58%] gap-14 items-start">
           <div>
             <p className="eyebrow text-[var(--muted)] mb-5">Under the hood</p>
             <h2 className="display-lg text-white text-[clamp(1.7rem,3.2vw,2.4rem)]">
               Where the money actually goes.
             </h2>
-            <p className="text-[var(--muted)] leading-relaxed mt-5">
+            <p className="text-[var(--muted)] text-[15px] lg:text-[16px] leading-relaxed mt-5">
               Every tip is one transaction on Arc, Circle's blockchain for
               stablecoin payments. USDC is both the money and the gas, so
               there's no second token to hold.
@@ -170,7 +170,7 @@ export default function HowItWorks() {
 
       {/* ── Zone 4: What we can't do (Light Blue) ───────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-blue)" }}>
-        <section className="max-w-[1000px] mx-auto px-6 py-20">
+        <section className="max-w-[1180px] mx-auto px-6 py-20">
           <p className="eyebrow text-[var(--muted)] mb-6">What we can't do</p>
           <div className="grid sm:grid-cols-3 gap-5">
             {[
@@ -180,11 +180,11 @@ export default function HowItWorks() {
             ].map((t) => (
               <div key={t} className="glass rounded-2xl p-6 flex items-start gap-3">
                 <Check size={15} className="text-settle mt-0.5 flex-shrink-0" />
-                <p className="text-sm text-white leading-snug">{t}</p>
+                <p className="text-sm lg:text-[15px] text-white leading-snug">{t}</p>
               </div>
             ))}
           </div>
-          <p className="text-xs text-[rgba(139,138,165,0.7)] mt-5 max-w-[620px]">
+          <p className="text-xs lg:text-[13px] text-[rgba(139,138,165,0.7)] mt-5 max-w-[620px]">
             None of these are promises. The contract has no function that would
             let us do any of them, and it can't be upgraded to add one.
           </p>
@@ -193,7 +193,7 @@ export default function HowItWorks() {
 
       {/* ── Zone 5: Ready + Footer (Ash) ────────────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
-        <section className="max-w-[1000px] mx-auto px-6 py-24 text-center">
+        <section className="max-w-[1180px] mx-auto px-6 py-24 text-center">
           <h2 className="display-lg text-white text-[clamp(1.8rem,4vw,2.8rem)]">
             Ready when you are.
           </h2>
@@ -206,7 +206,7 @@ export default function HowItWorks() {
         </section>
 
         <footer className="border-t border-[var(--line)]">
-          <div className="max-w-[1000px] mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-[1180px] mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <span
                 className="w-1.5 h-1.5 rounded-full settle-pulse"

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import Atmosphere from "../../utils/Atmosphere";
 import Logo from "../../utils/Logo";
 import { track } from "../../utils/track";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
@@ -13,6 +12,28 @@ import {
   clearLoginPending,
   clearDeviceSession,
 } from "../../utils/circleSdk";
+import {
+  sanitizeHandle,
+  isValidHandle,
+  extractSignupParams,
+  savePendingSignup,
+  loadPendingSignup,
+  clearPendingSignup,
+} from "../../utils/pendingSignup";
+
+function readInitialSignupIntent() {
+  if (typeof window === "undefined") return { username: "", claimToken: "" };
+  const fromQuery = extractSignupParams(window.location.search);
+  if (fromQuery.username || fromQuery.claimToken) {
+    savePendingSignup(fromQuery);
+    return fromQuery;
+  }
+  const stored = loadPendingSignup();
+  if (stored) {
+    return { username: stored.username, claimToken: stored.claimToken };
+  }
+  return { username: "", claimToken: "" };
+}
 
 export default function SignupPage() {
   // start -> username -> securing
@@ -22,14 +43,14 @@ export default function SignupPage() {
   const [error, setError] = useState("");
   // Kept separate so a later action can't clear it.
   const [initError, setInitError] = useState("");
-  const [username, setUsername] = useState(() => {
-    // Carried from the landing page's claim field.
-    if (typeof window === "undefined") return "";
-    return new URLSearchParams(window.location.search).get("u") || "";
-  });
+  const [initialIntent] = useState(readInitialSignupIntent);
+  const [username, setUsername] = useState(initialIntent.username);
+  const [claimToken, setClaimToken] = useState(initialIntent.claimToken);
 
   const sdkRef = useRef(null);
   const authRef = useRef(null);
+  const claimTokenRef = useRef(initialIntent.claimToken);
+  claimTokenRef.current = claimToken;
 
   // Google redirects the whole page, so the login result arrives here on the
   // next load rather than from a promise.
@@ -60,8 +81,11 @@ export default function SignupPage() {
       };
 
       if (!authRef.current.socialUserUUID) {
+        console.error("[tiplyfi] Google OAuth missing socialUserUUID", {
+          fields: Object.keys(oauth),
+        });
         setError(
-          `Google returned no user id. Fields: ${Object.keys(oauth).join(",") || "none"}`,
+          "Google didn't finish sharing your account details. Please try signing in again.",
         );
         setBusy(false);
         return;
@@ -87,9 +111,18 @@ export default function SignupPage() {
 
 
         if (data.registered) {
+          clearPendingSignup();
           localStorage.setItem("tiplyfi_token", data.token);
           window.location.href = "/dashboard";
           return;
+        }
+        // Restore any handle/claimToken persisted before the Google redirect.
+        const restored = loadPendingSignup();
+        if (restored) {
+          if (restored.username) setUsername((prev) => prev || restored.username);
+          if (restored.claimToken) {
+            setClaimToken((prev) => prev || restored.claimToken);
+          }
         }
         setStep("username");
       } catch (e) {
@@ -125,7 +158,7 @@ export default function SignupPage() {
       } catch (e) {
         console.error("[tiplyfi] SDK init failed", e);
         setInitError(
-          `${e.message} — ${String(e.stack || "").split("\n")[1] || ""}`,
+          "We couldn't load Google sign-in right now. Refresh the page and try again.",
         );
         // Deliberately not setting ready: a null SDK must not be clickable.
       }
@@ -140,6 +173,11 @@ export default function SignupPage() {
     track("signup_started");
     setError("");
     setBusy(true);
+    // Persist handle + claimToken right before Google redirects away so they
+    // survive the round-trip back to /signup (which strips query params).
+    if (username || claimToken) {
+      savePendingSignup({ username, claimToken });
+    }
     try {
       await startGoogleLogin(sdkRef.current); // navigates away
     } catch (e) {
@@ -150,9 +188,11 @@ export default function SignupPage() {
   }
 
   async function handleCreate() {
-    const clean = username.toLowerCase().trim();
-    if (clean.length < 5) {
-      setError("Usernames need at least 5 characters.");
+    const clean = sanitizeHandle(username);
+    if (!isValidHandle(clean)) {
+      setError(
+        "Usernames must be 5–30 lowercase letters, numbers, or underscores.",
+      );
       return;
     }
     setError("");
@@ -160,6 +200,8 @@ export default function SignupPage() {
 
     try {
       const auth = authRef.current;
+      const activeClaimToken =
+        claimTokenRef.current || loadPendingSignup()?.claimToken || "";
       const res = await fetch("/api/auth/circle/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -172,6 +214,7 @@ export default function SignupPage() {
           email: auth.email,
           name: auth.name,
           username: clean,
+          ...(activeClaimToken ? { claimToken: activeClaimToken } : {}),
         }),
       });
       const data = await res.json();
@@ -212,6 +255,7 @@ export default function SignupPage() {
 
       track("signup_completed", {}, clean);
       clearDeviceSession();
+      clearPendingSignup();
       // Small settle before a full page navigation, so the session write is
       // visible to the dashboard's first render.
       await new Promise((r) => setTimeout(r, 300));
@@ -223,158 +267,169 @@ export default function SignupPage() {
     }
   }
 
- return (
-    <Atmosphere>
-      <div className="min-h-screen flex flex-col items-center justify-center px-4">
-        <button
-          onClick={() => (window.location.href = "/")}
-          className="mb-8 rise"
-          style={{ "--d": "0.05s" }}
-        >
-          <Logo size={30} showWord className="text-white" />
-        </button>
+  return (
+    <div
+      className="light-zone min-h-screen flex flex-col items-center justify-center px-4 py-10"
+      style={{ background: "var(--zone-ash)" }}
+    >
+      <button
+        onClick={() => (window.location.href = "/")}
+        className="mb-8 rise"
+        style={{ "--d": "0.05s" }}
+      >
+        <Logo size={32} showWord className="text-white" />
+      </button>
 
-        <div
-          className="glass glass-lit rounded-[26px] w-full max-w-[400px] p-8 rise"
-          style={{ "--d": "0.15s", boxShadow: "0 50px 110px -45px rgba(0,0,0,0.95)" }}
-        >
-          {(initError || error) && (
-            <p className="text-sm text-red-300 bg-red-500/10 border border-red-500/25 rounded-xl px-4 py-3 mb-5 break-words">
-              {initError || error}
+      <div
+        className="glass glass-lit rounded-[26px] w-full max-w-[440px] p-8 sm:p-9 rise"
+        style={{
+          "--d": "0.15s",
+          boxShadow: "0 28px 70px -36px rgba(11,10,26,0.22)",
+        }}
+      >
+        {(initError || error) && (
+          <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-5 break-words">
+            {initError || error}
+          </p>
+        )}
+
+        {/* Returning from Google. Both /login and /signup come back here,
+            so the form must not flash while we work out which you are. */}
+        {step === "start" && busy && (
+          <div className="text-center py-6">
+            <Loader2
+              size={26}
+              className="text-[var(--violet-lo)] animate-spin mx-auto mb-5"
+            />
+            <h1 className="display-md text-[#0B0A1A] text-xl mb-1">
+              Signing you in
+            </h1>
+            <p className="text-sm text-[var(--muted)]">One moment.</p>
+          </div>
+        )}
+
+        {step === "start" && !busy && (
+          <>
+            <h1 className="display-lg text-[#0B0A1A] text-[28px] mb-2">
+              Start accepting tips
+            </h1>
+            <p className="text-sm sm:text-[15px] text-[var(--muted)] mb-7">
+              Set up in two minutes. No crypto wallet needed.
             </p>
-          )}
 
-          {/* Returning from Google. Both /login and /signup come back here,
-              so the form must not flash while we work out which you are. */}
-          {step === "start" && busy && (
-            <div className="text-center py-6">
-              <Loader2
-                size={26}
-                className="text-[var(--violet-lo)] animate-spin mx-auto mb-5"
+            <button
+              onClick={handleGoogle}
+              disabled={!ready || busy}
+              className="btn-primary btn-black w-full flex items-center justify-center gap-2.5 py-3.5 text-sm sm:text-[15px] font-semibold rounded-xl disabled:opacity-40"
+            >
+              {busy || !ready ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <span className="text-base font-bold">G</span>
+              )}
+              Continue with Google
+            </button>
+
+            <div className="mt-7 space-y-2.5">
+              {[
+                "A USDC wallet is created for you automatically",
+                "Only you control your wallet. Tiplyfi can never move your funds.",
+                "Tips arrive in under a second",
+              ].map((t) => (
+                <p
+                  key={t}
+                  className="flex items-start gap-2.5 text-xs sm:text-[13px] text-[var(--muted)]"
+                >
+                  <Check
+                    size={14}
+                    className="text-settle mt-0.5 flex-shrink-0"
+                  />
+                  {t}
+                </p>
+              ))}
+            </div>
+          </>
+        )}
+
+        {step === "username" && (
+          <>
+            <h1 className="display-lg text-[#0B0A1A] text-[28px] mb-2">
+              Pick your username
+            </h1>
+            <p className="text-sm sm:text-[15px] text-[var(--muted)] mb-6">
+              This is your tip link. Supporters will see it.
+            </p>
+
+            <div className="flex items-center rounded-xl border border-[rgba(11,10,26,0.14)] bg-white/90 overflow-hidden focus-within:border-[#0B0A1A] transition-colors mb-2.5">
+              <span className="pl-4 font-mono-t text-sm text-[var(--muted)] select-none">
+                tiplyfi.app/
+              </span>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => {
+                  setUsername(sanitizeHandle(e.target.value));
+                  setError("");
+                }}
+                onKeyDown={(e) => e.key === "Enter" && !busy && handleCreate()}
+                placeholder="yourname"
+                maxLength={30}
+                autoFocus
+                className="flex-1 px-1 py-3.5 bg-transparent font-mono-t text-sm text-[#0B0A1A] placeholder:text-[rgba(82,82,107,0.5)] min-w-0"
               />
-              <h1 className="display-md text-white text-xl mb-1">
-                Signing you in
-              </h1>
-              <p className="text-sm text-[var(--muted)]">One moment.</p>
             </div>
-          )}
+            <p className="text-xs text-[var(--violet-lo)] mb-1.5">
+              Use the name your fans already know you by — on Twitch, TikTok, X,
+              wherever they found you.
+            </p>
+            <p className="text-xs text-[var(--muted)] mb-6">
+              5–30 lowercase letters, numbers, and underscores. This can't be
+              changed later.
+            </p>
 
-          {step === "start" && !busy && (
-            <>
-              <h1 className="display-lg text-white text-[26px] mb-2">
-                Start accepting tips
-              </h1>
-              <p className="text-sm text-[var(--muted)] mb-7">
-                Set up in two minutes. No crypto wallet needed.
-              </p>
+            <button
+              onClick={handleCreate}
+              disabled={busy || !isValidHandle(username)}
+              className="btn-primary btn-black w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm sm:text-[15px] font-bold disabled:opacity-40"
+            >
+              {busy ? (
+                <Loader2 size={16} className="animate-spin" />
+              ) : (
+                <>
+                  Continue <ArrowRight size={15} />
+                </>
+              )}
+            </button>
+          </>
+        )}
 
-              <button
-                onClick={handleGoogle}
-                disabled={!ready || busy}
-                className="w-full flex items-center justify-center gap-2.5 py-3.5 text-sm font-semibold text-white rounded-xl border border-[var(--line)] hover:border-[rgba(255,255,255,0.24)] hover:bg-white/[0.04] disabled:opacity-40 transition-colors"
-              >
-                {busy || !ready ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : (
-                  <span className="text-base font-bold">G</span>
-                )}
-                Continue with Google
-              </button>
-
-              <div className="mt-7 space-y-2.5">
-                {[
-                  "A USDC wallet is created for you automatically",
-                  "Only you can move your money — not even we can",
-                  "Tips arrive in under a second",
-                ].map((t) => (
-                  <p key={t} className="flex items-start gap-2.5 text-xs text-[var(--muted)]">
-                    <Check size={13} className="text-settle mt-0.5 flex-shrink-0" />
-                    {t}
-                  </p>
-                ))}
+        {step === "securing" && (
+          <div className="text-center py-4">
+            <div className="relative w-16 h-16 mx-auto mb-6">
+              <span
+                className="absolute inset-0 rounded-full settle-pulse"
+                style={{ background: "rgba(5,150,105,0.14)" }}
+              />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Loader2 size={24} className="text-settle animate-spin" />
               </div>
-            </>
-          )}
-
-          {step === "username" && (
-            <>
-              <h1 className="display-lg text-white text-[26px] mb-2">
-                Pick your username
-              </h1>
-              <p className="text-sm text-[var(--muted)] mb-6">
-                This is your tip link. Supporters will see it.
-              </p>
-
-              <div className="flex items-center rounded-xl border border-[var(--line)] bg-white/[0.04] overflow-hidden focus-within:border-[rgba(167,139,250,0.5)] transition-colors mb-2">
-                <span className="pl-4 font-mono-t text-sm text-[var(--muted)] select-none">
-                  tiplyfi.app/
-                </span>
-                <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => {
-                    setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, ""));
-                    setError("");
-                  }}
-                  onKeyDown={(e) => e.key === "Enter" && !busy && handleCreate()}
-                  placeholder="yourname"
-                  maxLength={30}
-                  autoFocus
-                  className="flex-1 px-1 py-3.5 bg-transparent font-mono-t text-sm text-white placeholder:text-[rgba(139,138,165,0.5)] min-w-0"
-                />
-              </div>
-              <p className="text-xs text-[var(--violet-lo)] mb-1.5">
-                Use the name your fans already know you by — on Twitch,
-                TikTok, X, wherever they found you.
-              </p>
-              <p className="text-xs text-[rgba(139,138,165,0.7)] mb-6">
-                At least 5 characters — letters, numbers and underscores. This can't be changed later.
-              </p>
-
-              <button
-                onClick={handleCreate}
-                disabled={busy || username.length < 5}
-                className="btn-primary w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold disabled:opacity-40"
-              >
-                {busy ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : (
-                  <>
-                    Continue <ArrowRight size={15} />
-                  </>
-                )}
-              </button>
-            </>
-          )}
-
-          {step === "securing" && (
-            <div className="text-center py-4">
-              <div className="relative w-16 h-16 mx-auto mb-6">
-                <span
-                  className="absolute inset-0 rounded-full settle-pulse"
-                  style={{ background: "rgba(45,212,167,0.16)" }}
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Loader2 size={24} className="text-settle animate-spin" />
-                </div>
-              </div>
-              <h1 className="display-md text-white text-xl mb-2">
-                Creating your wallet
-              </h1>
-              <p className="text-xs text-amber-200/85 bg-amber-500/10 border border-amber-500/25 rounded-xl px-4 py-3 text-left mt-5">
-                Keep access to this Google account. It's how you get back into
-                your wallet, and nobody — not Tiplyfi, not Circle — can restore
-                it for you.
-              </p>
             </div>
-          )}
-        </div>
-
-        <p className="text-xs text-[rgba(139,138,165,0.6)] mt-6">
-          Wallets powered by Circle
-        </p>
+            <h1 className="display-md text-[#0B0A1A] text-xl mb-2">
+              Creating your wallet
+            </h1>
+            <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-left mt-5 leading-relaxed">
+              Keep access to this Google account. It's how you get back into
+              your wallet, and nobody — not Tiplyfi, not Circle — can restore it
+              for you.
+            </p>
+          </div>
+        )}
       </div>
-    </Atmosphere>
+
+      <p className="text-xs text-[var(--muted)] mt-6">
+        Wallets powered by Circle
+      </p>
+    </div>
   );
 }
 

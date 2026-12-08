@@ -75,7 +75,7 @@ export async function depositToUnified({
   onStep,
 }) {
   const chain = DEPOSIT_CHAINS[networkId];
-  if (!chain) throw new Error(`Deposits aren't available from ${networkId}.`);
+  if (!chain) throw new Error(`Adding USDC isn't available from ${networkId}.`);
   if (!provider) throw new Error("Connect a wallet first.");
   if (!(Number(amountUsdc) > 0)) throw new Error("Enter a valid amount.");
 
@@ -86,21 +86,21 @@ export async function depositToUnified({
   step("Preparing your wallet...");
   const adapter = await createViemAdapterFromProvider({ provider });
 
-  step("Depositing to your Gateway balance — confirm in your wallet...");
+  step("Adding USDC to your Unified balance — confirm in your wallet...");
   try {
     const res = await kit().deposit({
       from: { adapter, chain },
       amount: String(amountUsdc),
       token: "USDC",
     });
-    step("Deposit complete.");
+    step("Funds added to your Unified balance.");
     return res;
   } catch (err) {
-    const msg = err?.message || "The deposit failed.";
+    const msg = err?.message || "Adding USDC didn't complete.";
     if (/reject|denied|4001/i.test(msg)) {
-      throw new Error("You cancelled the deposit. Nothing was sent.");
+      throw new Error("You cancelled the transfer. Nothing was sent.");
     }
-    throw new Error(`Couldn't deposit: ${msg}`);
+    throw new Error(`Couldn't add USDC: ${msg}`);
   }
 }
 
@@ -185,7 +185,7 @@ export async function spendToArc({
     }
     if (/insufficient|balance/i.test(msg)) {
       throw new Error(
-        "Not enough in your Gateway balance. Deposit first, then tip.",
+        "Not enough in your Unified balance yet. Add USDC first, then tip.",
       );
     }
     throw new Error(`Couldn't move funds to Arc: ${msg}`);

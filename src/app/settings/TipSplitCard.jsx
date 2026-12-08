@@ -91,10 +91,9 @@ export default function TipSplitCard() {
   return (
     <div>
       <p className="text-sm text-[#6B7280] mb-4">
-        Pre-configure collaborator splits (co-hosts, bandmates, guests — each
-        needs a Tiplyfi account). Configuration only right now: automatic split
-        payouts are still in development, so 100% of tips currently go to your
-        wallet.
+        Plan how you'll share tips with co-hosts, bandmates, or guests (each
+        person needs a Tiplyfi account). Automatic split payouts are still being
+        built — for now, 100% of every tip goes to your wallet.
       </p>
 
       <div className="flex items-center justify-between bg-[#F5F3FF] border border-[#DDD6FE] rounded-lg px-4 py-3 mb-4">
