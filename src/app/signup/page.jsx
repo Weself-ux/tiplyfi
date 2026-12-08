@@ -56,12 +56,19 @@ export default function SignupPage() {
   // next load rather than from a promise.
   useEffect(() => {
     let cancelled = false;
+    let fallbackTimer = null;
+    // Capture BEFORE initSdk: Circle's W3SSdk strips window.location.hash
+    // while processing the OAuth return.
+    const oauthReturning = isOauthReturn() || isLoginPending();
+    if (oauthReturning) setBusy(true);
 
     async function onLoginComplete(err, result) {
       if (cancelled) return;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
       clearLoginPending();
 
       if (err || !result?.userToken) {
+        clearDeviceSession();
         setError(err?.message || "Sign-in was cancelled.");
         setBusy(false);
         return;
@@ -113,7 +120,10 @@ export default function SignupPage() {
         if (data.registered) {
           clearPendingSignup();
           localStorage.setItem("tiplyfi_token", data.token);
-          window.location.href = "/dashboard";
+          if (data.user) {
+            localStorage.setItem("tiplyfi_user", JSON.stringify(data.user));
+          }
+          window.location.replace("/dashboard");
           return;
         }
         // Restore any handle/claimToken persisted before the Google redirect.
@@ -138,16 +148,12 @@ export default function SignupPage() {
         if (cancelled) return;
         sdkRef.current = sdk;
         // Warm the device session while the page is being read, so the click
-        // only has to redirect.
-        // Never while Google's response is being processed — a new token
-        // would invalidate the one it's being checked against.
-        if (!isOauthReturn()) prepareDeviceSession(sdk).catch(() => {});
-        // A pending flag means we have just come back from Google and the
-        // callback is about to fire — keep the spinner up until it does.
-        if (isLoginPending()) {
-          setBusy(true);
+        // only has to redirect. Never while Google's response is being processed.
+        if (!oauthReturning) {
+          prepareDeviceSession(sdk).catch(() => {});
+        } else {
           // The callback fires on its own; this only stops a silent hang.
-          setTimeout(() => {
+          fallbackTimer = setTimeout(() => {
             if (cancelled) return;
             clearLoginPending();
             setBusy(false);
@@ -166,6 +172,7 @@ export default function SignupPage() {
 
     return () => {
       cancelled = true;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
     };
   }, []);
 

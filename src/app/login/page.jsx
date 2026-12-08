@@ -4,6 +4,9 @@ import {
   initSdk,
   startGoogleLogin,
   isOauthReturn,
+  isLoginPending,
+  clearLoginPending,
+  clearDeviceSession,
   prepareDeviceSession,
 } from "../../utils/circleSdk";
 import Logo from "../../utils/Logo";
@@ -16,10 +19,21 @@ export default function LoginPage() {
 
   useEffect(() => {
     let cancelled = false;
+    let fallbackTimer = null;
+    // Capture BEFORE initSdk: Circle's W3SSdk strips window.location.hash
+    // while processing the OAuth return. Checking after initSdk caused
+    // prepareDeviceSession() to mint a new device token mid-handshake.
+    const oauthReturning = isOauthReturn() || isLoginPending();
+    if (oauthReturning) setBusy(true);
+
     (async () => {
       try {
         const sdk = await initSdk(async (err, result) => {
+          if (cancelled) return;
+          if (fallbackTimer) clearTimeout(fallbackTimer);
+          clearLoginPending();
           if (err || !result?.userToken) {
+            clearDeviceSession();
             setError(err?.message || "Sign-in was cancelled.");
             setBusy(false);
             return;
@@ -47,6 +61,9 @@ export default function LoginPage() {
               return;
             }
             localStorage.setItem("tiplyfi_token", data.token);
+            if (data.user) {
+              localStorage.setItem("tiplyfi_user", JSON.stringify(data.user));
+            }
             window.location.replace("/dashboard");
           } catch (e) {
             setError(e.message);
@@ -54,20 +71,28 @@ export default function LoginPage() {
           }
         });
         if (cancelled) return;
-        if (isOauthReturn()) setBusy(true);
         sdkRef.current = sdk;
         // Warm the device session while the page is being read, so the click
-        // only has to redirect.
-        // Never while Google's response is being processed — a new token
-        // would invalidate the one it's being checked against.
-        if (!isOauthReturn()) prepareDeviceSession(sdk).catch(() => {});
+        // only has to redirect. Never while Google's response is being processed.
+        if (!oauthReturning) {
+          prepareDeviceSession(sdk).catch(() => {});
+        } else {
+          fallbackTimer = setTimeout(() => {
+            if (cancelled) return;
+            clearLoginPending();
+            setBusy(false);
+            setError("Sign-in didn't complete. Please try again.");
+          }, 30000);
+        }
         setReady(true);
       } catch (e) {
         setError(e.message);
+        setBusy(false);
       }
     })();
     return () => {
       cancelled = true;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
     };
   }, []);
 

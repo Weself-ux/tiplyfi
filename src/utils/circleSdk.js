@@ -23,8 +23,10 @@ const STORE = {
   deviceId: "circle_device_id",
   deviceToken: "circle_device_token",
   deviceEncryptionKey: "circle_device_encryption_key",
+  deviceTokenAt: "circle_device_token_at",
   pending: "circle_login_pending",
 };
+const DEVICE_TOKEN_TTL_MS = 15 * 60 * 1000; // Circle device tokens expire ~60m; refresh after 15m
 
 const read = (k) => {
   try {
@@ -99,15 +101,17 @@ export async function ensureDeviceId(sdk) {
 /// Fetched on mount rather than on click: nothing about it depends on the
 /// user, so making them wait for two round trips after clicking is wasted time.
 let devicePrep = null;
+let devicePrepEpoch = 0;
 
 export function prepareDeviceSession(sdk) {
   if (devicePrep) return devicePrep;
 
-  // Circle allows one active token per device. Requesting a second one
-  // invalidates the first, so reuse what we have rather than churning it.
+  // Circle allows one active token per device. Reuse only if minted recently
+  // (within 15 min) so an expired token from an earlier visit never breaks login.
   const existing = read(STORE.deviceToken);
   const existingKey = read(STORE.deviceEncryptionKey);
-  if (existing && existingKey) {
+  const mintedAt = Number(read(STORE.deviceTokenAt) || 0);
+  if (existing && existingKey && mintedAt > 0 && Date.now() - mintedAt < DEVICE_TOKEN_TTL_MS) {
     devicePrep = Promise.resolve({
       deviceToken: existing,
       deviceEncryptionKey: existingKey,
@@ -115,6 +119,7 @@ export function prepareDeviceSession(sdk) {
     return devicePrep;
   }
 
+  const myEpoch = ++devicePrepEpoch;
   devicePrep = (async () => {
     const deviceId = await ensureDeviceId(sdk);
     if (!deviceId) throw new Error("No device id returned by the SDK.");
@@ -132,11 +137,17 @@ export function prepareDeviceSession(sdk) {
       throw new Error("Circle returned an incomplete device session.");
     }
 
+    // If a newer clearDeviceSession() invalidated this epoch while our fetch was
+    // in flight, discard the stale token instead of overwriting the fresh one.
+    if (myEpoch !== devicePrepEpoch) {
+      return data;
+    }
     write(STORE.deviceToken, data.deviceToken);
     write(STORE.deviceEncryptionKey, data.deviceEncryptionKey);
+    write(STORE.deviceTokenAt, String(Date.now()));
     return data;
   })().catch((err) => {
-    devicePrep = null; // let the click retry rather than cache the failure
+    if (myEpoch === devicePrepEpoch) devicePrep = null;
     throw err;
   });
   return devicePrep;
@@ -144,10 +155,8 @@ export function prepareDeviceSession(sdk) {
 
 /// Hands the page to Google. Does not return.
 export async function startGoogleLogin(sdk) {
-  // A fresh token for a fresh attempt: a stale one from an abandoned login
-  // fails Circle's callback check.
-  clearDeviceSession();
-  devicePrep = null;
+  // Reuse the fresh warmed token (or await the mount prefetch in flight) so we
+  // never churn Circle's single active device token mid-click.
   await prepareDeviceSession(sdk);
   write(STORE.pending, "1");
 
@@ -180,8 +189,10 @@ export function isLoginPending() {
 export const clearLoginPending = () => clear(STORE.pending);
 
 export function clearDeviceSession() {
+  ++devicePrepEpoch;
   clear(STORE.deviceToken);
   clear(STORE.deviceEncryptionKey);
+  clear(STORE.deviceTokenAt);
   clear(STORE.pending);
   devicePrep = null;
 }

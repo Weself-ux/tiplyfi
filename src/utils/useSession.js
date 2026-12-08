@@ -27,45 +27,64 @@ export default function useSession() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Load user from localStorage on mount
+  // Hydrate from localStorage and verify with /api/auth/me.
+  // CRITICAL: When a fresh sign-in writes tiplyfi_token without tiplyfi_user
+  // yet, keep loading=true until /api/auth/me resolves so protected routes
+  // (/dashboard, /profile, /settings) never bounce the user back to /login.
   useEffect(() => {
+    let cancelled = false;
     const stored = localStorage.getItem(USER_KEY);
     const token = localStorage.getItem(TOKEN_KEY);
 
-    if (stored && token) {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    let hydrated = false;
+    if (stored) {
       try {
         setUser(JSON.parse(stored));
+        setLoading(false);
+        hydrated = true;
       } catch {
-        // Invalid stored data
         localStorage.removeItem(USER_KEY);
-        localStorage.removeItem(TOKEN_KEY);
       }
     }
-    setLoading(false);
-  }, []);
-
-  // Verify session with backend
-  useEffect(() => {
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) return;
 
     fetch("/api/auth/me", {
       headers: { Authorization: `Bearer ${token}` },
     })
-      .then((res) => {
-        if (!res.ok) throw new Error("Invalid session");
-        return res.json();
-      })
-      .then((data) => {
-        setUser(data.user);
-        localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+      .then(async (res) => {
+        if (cancelled) return;
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(USER_KEY);
+          setUser(null);
+          return;
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        if (data?.user) {
+          setUser(data.user);
+          localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+        }
       })
       .catch(() => {
-        // Session expired or invalid
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(USER_KEY);
-        setUser(null);
+        // Transient network error: keep existing hydrated session if present;
+        // do not wipe a valid token on a flaky connection.
+        if (!hydrated && !cancelled) {
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const login = useCallback((userData, token) => {
