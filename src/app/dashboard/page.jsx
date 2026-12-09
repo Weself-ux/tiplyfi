@@ -752,7 +752,7 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
           <div>
             <h1 className="display-lg text-[26px] sm:text-[32px] text-[#0B0A1A]">
-              Welcome back, {user.fullName.split(" ")[0]}
+              Welcome back, {(user.fullName || user.username || "there").split(" ")[0]}
             </h1>
             <p className="text-sm text-[#52526B] mt-1">
               Your non-custodial USDC wallet and tip activity at a glance.

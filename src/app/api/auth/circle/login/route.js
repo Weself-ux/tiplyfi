@@ -27,7 +27,7 @@ export async function action({ request }) {
     }
 
     const rows = await sql(
-      `SELECT id, username, email, wallet_address, weself_id
+      `SELECT id, full_name, username, email, wallet_address, weself_id, created_at
          FROM users
         WHERE auth_provider = $1 AND provider_subject_id = $2`,
       [String(provider || "google").toLowerCase(), socialUserUUID],
@@ -47,10 +47,12 @@ export async function action({ request }) {
       needsWallet: !user.wallet_address,
       user: {
         id: user.id,
+        fullName: user.full_name || user.username,
         username: user.username,
         email: user.email,
         walletAddress: user.wallet_address,
         weselfId: user.weself_id,
+        createdAt: user.created_at,
       },
       }),
       { headers: setCircleCookies({ userToken, refreshToken, encryptionKey }) },

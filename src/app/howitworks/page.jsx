@@ -42,7 +42,7 @@ export default function HowItWorks() {
     <div className="min-h-screen overflow-x-hidden">
       {/* ── Zone 1: Nav + Header + For you (Ash) ────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
-        <nav className="max-w-[1180px] mx-auto px-4 sm:px-6 h-20 lg:h-24 flex items-center justify-between gap-4">
+        <nav className="max-w-[1140px] mx-auto px-4 sm:px-6 h-20 lg:h-24 flex items-center justify-between gap-4">
           <button onClick={() => (window.location.href = "/")}>
             <Logo size={32} showWord className="text-white" />
           </button>
@@ -54,7 +54,7 @@ export default function HowItWorks() {
           </button>
         </nav>
 
-        <div className="max-w-[1180px] mx-auto px-4 sm:px-6 pt-12 lg:pt-16 pb-24">
+        <div className="max-w-[1140px] mx-auto px-4 sm:px-6 pt-12 lg:pt-16 pb-24">
           <p className="eyebrow text-[var(--violet-lo)] rise" style={{ "--d": "0.1s" }}>
             How it works
           </p>
@@ -96,7 +96,7 @@ export default function HowItWorks() {
 
       {/* ── Zone 2: For your supporters (Purple) ────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-purple)" }}>
-        <section className="max-w-[1180px] mx-auto px-6 py-20">
+        <section className="max-w-[1140px] mx-auto px-6 py-20">
           <p className="eyebrow text-[var(--muted)] mb-6">For your supporters</p>
           <div className="grid md:grid-cols-3 gap-5">
             {FAN_STEPS.map((s) => (
@@ -116,7 +116,7 @@ export default function HowItWorks() {
 
       {/* ── Zone 3: Under the hood (Ash) ────────────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
-        <section className="max-w-[1180px] mx-auto px-6 py-20 grid lg:grid-cols-[42%_58%] gap-14 items-start">
+        <section className="max-w-[1140px] mx-auto px-6 py-20 grid lg:grid-cols-[42fr_58fr] gap-12 lg:gap-14 items-start">
           <div>
             <p className="eyebrow text-[var(--muted)] mb-5">Under the hood</p>
             <h2 className="display-lg text-white text-[clamp(1.7rem,3.2vw,2.4rem)]">
@@ -170,7 +170,7 @@ export default function HowItWorks() {
 
       {/* ── Zone 4: What we can't do (Light Blue) ───────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-blue)" }}>
-        <section className="max-w-[1180px] mx-auto px-6 py-20">
+        <section className="max-w-[1140px] mx-auto px-6 py-20">
           <p className="eyebrow text-[var(--muted)] mb-6">What we can't do</p>
           <div className="grid sm:grid-cols-3 gap-5">
             {[
@@ -193,7 +193,7 @@ export default function HowItWorks() {
 
       {/* ── Zone 5: Ready + Footer (Ash) ────────────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
-        <section className="max-w-[1180px] mx-auto px-6 py-24 text-center">
+        <section className="max-w-[1140px] mx-auto px-6 py-24 text-center">
           <h2 className="display-lg text-white text-[clamp(1.8rem,4vw,2.8rem)]">
             Ready when you are.
           </h2>
@@ -206,7 +206,7 @@ export default function HowItWorks() {
         </section>
 
         <footer className="border-t border-[var(--line)]">
-          <div className="max-w-[1180px] mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-[1140px] mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <span
                 className="w-1.5 h-1.5 rounded-full settle-pulse"

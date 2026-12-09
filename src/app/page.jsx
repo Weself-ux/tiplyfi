@@ -57,7 +57,7 @@ function Section({ children, className = "", tone = "none", tonePosition = "cent
       {tone !== "none" && <SectionBg tone={tone} position={tonePosition} />}
       <section
         ref={ref}
-        className={`relative max-w-[1280px] mx-auto px-6 ${className}`}
+        className={`relative max-w-[1140px] mx-auto px-6 ${className}`}
         style={{
           opacity: seen ? 1 : 0,
           transform: seen ? "translateY(0)" : "translateY(28px)",
@@ -115,7 +115,7 @@ export default function LandingPage() {
       {/* ── Zone 1: Nav + Hero (Ash) ────────────────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
         <nav
-          className="max-w-[1280px] mx-auto px-4 sm:px-6 h-20 lg:h-24 flex items-center justify-between gap-3 fade"
+          className="max-w-[1140px] mx-auto px-4 sm:px-6 h-20 lg:h-24 flex items-center justify-between gap-3 fade"
           style={{ "--d": "0.1s" }}
         >
           <div className="flex items-center gap-4 min-w-0 flex-shrink-0">
@@ -153,7 +153,7 @@ export default function LandingPage() {
         </nav>
 
         {/* ── Hero ──────────────────────────────────────────────── */}
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20 pb-20 sm:pb-28 lg:pb-32 grid lg:grid-cols-[58%_42%] gap-12 sm:gap-14 lg:gap-16 items-center">
+        <div className="max-w-[1140px] mx-auto px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20 pb-20 sm:pb-28 lg:pb-32 grid lg:grid-cols-[58fr_42fr] gap-12 sm:gap-14 items-center">
           <div className="min-w-0">
             <p className="eyebrow text-[var(--violet-lo)] rise" style={{ "--d": "0.15s" }}>
               USDC on Arc
@@ -338,7 +338,7 @@ export default function LandingPage() {
       {/* ── Zone 3: The maths (Ash) ─────────────────────────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
         <Section className="py-24">
-          <div className="grid lg:grid-cols-[42%_58%] gap-14 items-center">
+          <div className="grid lg:grid-cols-[42fr_58fr] gap-12 lg:gap-14 items-center">
             <div>
               <p className="eyebrow text-[var(--muted)] mb-5">One fee, no stack</p>
               <h2 className="display-lg text-white text-[clamp(1.9rem,3.6vw,2.9rem)]">
@@ -448,14 +448,14 @@ export default function LandingPage() {
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
         <Section className="py-24">
           <p className="eyebrow text-[var(--muted)] mb-5">Questions</p>
-          <div className="grid lg:grid-cols-[38%_62%] gap-14">
+          <div className="grid lg:grid-cols-[38fr_62fr] gap-10 lg:gap-14">
             <h2 className="display-lg text-white text-[clamp(1.9rem,3.6vw,2.6rem)]">
               The ones people
               <br />
               actually ask.
             </h2>
 
-            <div className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
+            <div className="min-w-0 divide-y divide-[var(--line)] border-y border-[var(--line)]">
               {[
                 {
                   q: "Do my supporters need a crypto wallet?",
@@ -525,7 +525,7 @@ export default function LandingPage() {
       {/* ── Zone 7: Footer (Ash; redundant CTA removed) ─────────── */}
       <div className="light-zone" style={{ background: "var(--zone-ash)" }}>
         <footer className="border-t border-[var(--line)]">
-          <div className="max-w-[1280px] mx-auto px-6 py-10 flex flex-wrap justify-between gap-y-8">
+          <div className="max-w-[1140px] mx-auto px-6 py-10 flex flex-wrap justify-between gap-y-8">
             <div>
               <Logo size={28} showWord className="text-white" />
               <div className="flex items-center gap-2 mt-3">
