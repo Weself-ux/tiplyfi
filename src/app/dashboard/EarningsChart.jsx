@@ -25,6 +25,7 @@ export default function EarningsChart({ data }) {
             new Date(d).toLocaleDateString("en-US", {
               month: "short",
               day: "numeric",
+              timeZone: "UTC",
             })
           }
           tick={{ fontSize: 11, fill: "#6B7280" }}
@@ -38,12 +39,13 @@ export default function EarningsChart({ data }) {
           width={36}
         />
         <Tooltip
-          formatter={(value) => [`${value} USDC`, "Earned"]}
+          formatter={(value) => [`$${Number(value).toFixed(2)} USDC`, "Earned"]}
           labelFormatter={(d) =>
             new Date(d).toLocaleDateString("en-US", {
               month: "short",
               day: "numeric",
               year: "numeric",
+              timeZone: "UTC",
             })
           }
           contentStyle={{

@@ -451,7 +451,9 @@ export default function Dashboard() {
     queryKey: ["tipHistory", user?.username],
     queryFn: async () => {
       if (!user?.username) return null;
-      const res = await fetch(`/api/tips/history?username=${user.username}`);
+      const res = await fetch(
+        `/api/tips/history?username=${encodeURIComponent(user.username)}&limit=50`,
+      );
       if (!res.ok) throw new Error("Failed to fetch tip history");
       return res.json();
     },
@@ -525,53 +527,56 @@ export default function Dashboard() {
     );
   }
 
-  const transactions = txData?.transactions || [];
-  const incomingTxns = transactions.filter((tx) => tx.isIncoming);
+  const formatUsdc = (val) => {
+    const num = Number(val);
+    return Number.isFinite(num) ? num.toFixed(2) : "0.00";
+  };
 
-  const outgoingTxns = transactions.filter((tx) => !tx.isIncoming);
-  const recentActivity = [
-    ...(tipHistoryData?.tips || []).map((tip) => ({
-      key: `tip-${tip.id}`,
-      isIncoming: true,
-      counterparty: tip.tipperAddress,
-      amountUsdc: tip.amountUsdc || tip.amount,
-      dateValue: tip.createdAt,
-      sortTime: new Date(tip.createdAt).getTime() || 0,
-    })),
-    ...outgoingTxns.map((tx) => ({
-      key: `tx-${tx.hash}`,
-      isIncoming: false,
-      counterparty: tx.to,
-      amountUsdc: tx.valueUsdc,
-      dateValue: tx.timestamp,
-      sortTime: Number(tx.timestamp) * 1000 || 0,
-    })),
-  ]
-    .sort((a, b) => b.sortTime - a.sortTime)
-    .slice(0, 5);
+  const confirmedTips = tipHistoryData?.tips || [];
+  const confirmedTipHashes = new Set(
+    confirmedTips
+      .map((t) => (t.txHash || "").toLowerCase())
+      .filter(Boolean),
+  );
+
+  const transactions = txData?.transactions || [];
+  const seenOutgoing = new Set();
+  const outgoingTxns = transactions.filter((tx) => {
+    if (tx.isIncoming) return false;
+    const hashLower = (tx.hash || "").toLowerCase();
+    // Never duplicate a transaction that is already shown as a confirmed tip.
+    if (hashLower && confirmedTipHashes.has(hashLower)) return false;
+    const key = `${hashLower}:${tx.logIndex ?? ""}:${(tx.to || "").toLowerCase()}:${tx.valueWei ?? tx.valueUsdc}`;
+    if (seenOutgoing.has(key)) return false;
+    seenOutgoing.add(key);
+    return true;
+  });
 
   const fullHistory = [
-    ...(tipHistoryData?.tips || []).map((tip) => ({
+    ...confirmedTips.map((tip) => ({
       key: `tip-${tip.id}`,
       isIncoming: true,
       counterparty: tip.tipperAddress,
-      amountUsdc: tip.amountUsdc || tip.amount,
+      amountUsdc: formatUsdc(tip.amountUsdc ?? tip.amount),
       dateValue: tip.createdAt,
       message: tip.message,
       txHash: tip.txHash,
       sortTime: new Date(tip.createdAt).getTime() || 0,
     })),
-    ...outgoingTxns.map((tx) => ({
-      key: `tx-${tx.hash}`,
+    ...outgoingTxns.map((tx, idx) => ({
+      key: `tx-${tx.hash}-${tx.logIndex ?? idx}`,
       isIncoming: false,
       counterparty: tx.to,
-      amountUsdc: tx.valueUsdc,
+      amountUsdc: formatUsdc(tx.valueUsdc),
       dateValue: tx.timestamp,
       message: null,
       txHash: tx.hash,
       sortTime: Number(tx.timestamp) * 1000 || 0,
     })),
   ].sort((a, b) => b.sortTime - a.sortTime);
+
+  const recentActivity = fullHistory.slice(0, 5);
+  const confirmedTipCount = analyticsData?.tipCount ?? 0;
 
   async function handleClaimEscrow() {
     try {
@@ -865,9 +870,9 @@ export default function Dashboard() {
           <div className="stat rise" style={{ "--d": "0.13s" }}>
             <p className="label-xs text-[#9CA3AF] mb-3">Tips received</p>
             <p className="stat-value text-[26px] text-[#111827]">
-              {analyticsData?.tipCount || incomingTxns.length}
+              {confirmedTipCount}
               <span className="text-sm text-[#9CA3AF] ml-1.5 font-normal">
-                tips
+                {confirmedTipCount === 1 ? "tip" : "tips"}
               </span>
             </p>
             <p className="text-[11px] text-[#9CA3AF] mt-2">All time</p>
@@ -1089,12 +1094,22 @@ export default function Dashboard() {
 
        {activeTab === "history" && (
           <div className="card p-6">
-            <h3 className="text-base font-semibold text-[#111827] mb-1">
-              History
-            </h3>
-            <p className="text-sm text-[#6B7280] mb-4">
-              All tips received and USDC sent from your wallet
-            </p>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 className="text-base font-semibold text-[#111827] mb-0.5">
+                  History
+                </h3>
+                <p className="text-sm text-[#6B7280]">
+                  All confirmed tips received and USDC sent from your wallet
+                </p>
+              </div>
+              {tipHistoryData?.totalCount > confirmedTips.length && (
+                <span className="text-xs font-mono-t text-[#6B7280] flex-shrink-0">
+                  Latest {confirmedTips.length} of {tipHistoryData.totalCount}{" "}
+                  tips
+                </span>
+              )}
+            </div>
             {tipHistoryLoading || txLoading ? (
               <p className="text-sm text-[#6B7280] py-4">Loading...</p>
             ) : fullHistory.length === 0 ? (
@@ -1160,6 +1175,38 @@ export default function Dashboard() {
 
 {activeTab === "analytics" && (
           <div className="space-y-4">
+            {/* Summary strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="stat">
+                <p className="label-xs text-[#9CA3AF] mb-2">
+                  All-time net earned
+                </p>
+                <p className="stat-value text-[22px] text-[#0B0A1A]">
+                  ${(analyticsData?.totalEarnings || 0).toFixed(2)}
+                  <span className="text-xs text-[#9CA3AF] ml-1.5 font-normal">
+                    USDC
+                  </span>
+                </p>
+              </div>
+              <div className="stat">
+                <p className="label-xs text-[#9CA3AF] mb-2">Average tip</p>
+                <p className="stat-value text-[22px] text-[#0B0A1A]">
+                  ${(analyticsData?.averageTip || 0).toFixed(2)}
+                  <span className="text-xs text-[#9CA3AF] ml-1.5 font-normal">
+                    USDC
+                  </span>
+                </p>
+              </div>
+              <div className="stat">
+                <p className="label-xs text-[#9CA3AF] mb-2">
+                  Unique supporters
+                </p>
+                <p className="stat-value text-[22px] text-[#0B0A1A]">
+                  {analyticsData?.supporterCount ?? 0}
+                </p>
+              </div>
+            </div>
+
             {/* Earnings Overview */}
             <div className="card p-6">
               <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
