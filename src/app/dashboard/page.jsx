@@ -230,6 +230,7 @@ export default function Dashboard() {
       return res.json();
     },
     enabled: !!user?.walletAddress,
+    staleTime: 20_000,
     refetchInterval: 30000,
   });
 
@@ -245,6 +246,7 @@ export default function Dashboard() {
       return res.json();
     },
     enabled: !!user?.walletAddress,
+    staleTime: 20_000,
     refetchInterval: 30000,
   });
 
@@ -260,11 +262,14 @@ export default function Dashboard() {
       return res.json();
     },
     enabled: !!user?.username,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
     refetchInterval: 60000,
   });
 
   // SCA transfers route through the ERC-4337 EntryPoint, so the explorer
   // can't attribute them to this wallet — we read our own record instead.
+  // Deferred until the creator opens the Wallet tab so Overview loads faster.
   const { data: withdrawalData } = useQuery({
     queryKey: ["withdrawals", user?.username],
     queryFn: async () => {
@@ -276,7 +281,9 @@ export default function Dashboard() {
       if (!res.ok) return null;
       return res.json();
     },
-    enabled: !!user?.username,
+    enabled: !!user?.username && activeTab === "wallet",
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     refetchInterval: 60000,
   });
 
@@ -294,6 +301,8 @@ export default function Dashboard() {
       return res.json();
     },
     enabled: !!user?.username,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     refetchInterval: 60000,
   });
 
@@ -311,6 +320,8 @@ export default function Dashboard() {
       return res.json();
     },
     enabled: !!user?.username,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     refetchInterval: 60000,
   });
 
@@ -388,6 +399,8 @@ export default function Dashboard() {
       return res.json();
     },
     enabled: !!user?.username,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
     refetchInterval: 60000,
   });
 
@@ -443,6 +456,7 @@ export default function Dashboard() {
       return res.json();
     },
     enabled: !!user?.username,
+    staleTime: 20_000,
     refetchInterval: 30000,
   });
 

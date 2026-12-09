@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import Logo from "../../utils/Logo";
 import { track } from "../../utils/track";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
@@ -36,10 +37,12 @@ function readInitialSignupIntent() {
 }
 
 export default function SignupPage() {
+  const navigate = useNavigate();
   // start -> username -> securing
   const [step, setStep] = useState("start");
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [statusText, setStatusText] = useState("");
   const [error, setError] = useState("");
   // Kept separate so a later action can't clear it.
   const [initError, setInitError] = useState("");
@@ -60,7 +63,10 @@ export default function SignupPage() {
     // Capture BEFORE initSdk: Circle's W3SSdk strips window.location.hash
     // while processing the OAuth return.
     const oauthReturning = isOauthReturn() || isLoginPending();
-    if (oauthReturning) setBusy(true);
+    if (oauthReturning) {
+      setBusy(true);
+      setStatusText("Verifying your Google sign-in...");
+    }
 
     async function onLoginComplete(err, result) {
       if (cancelled) return;
@@ -70,6 +76,7 @@ export default function SignupPage() {
       if (err || !result?.userToken) {
         clearDeviceSession();
         setError(err?.message || "Sign-in was cancelled.");
+        setStatusText("");
         setBusy(false);
         return;
       }
@@ -99,6 +106,7 @@ export default function SignupPage() {
       }
 
       try {
+        setStatusText("Checking your account...");
         const res = await fetch("/api/auth/circle/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -118,12 +126,13 @@ export default function SignupPage() {
 
 
         if (data.registered) {
+          setStatusText("Opening your dashboard...");
           clearPendingSignup();
           localStorage.setItem("tiplyfi_token", data.token);
           if (data.user) {
             localStorage.setItem("tiplyfi_user", JSON.stringify(data.user));
           }
-          window.location.replace("/dashboard");
+          navigate("/dashboard", { replace: true });
           return;
         }
         // Restore any handle/claimToken persisted before the Google redirect.
@@ -134,9 +143,11 @@ export default function SignupPage() {
             setClaimToken((prev) => prev || restored.claimToken);
           }
         }
+        setStatusText("");
         setStep("username");
       } catch (e) {
         setError(e.message);
+        setStatusText("");
       } finally {
         setBusy(false);
       }
@@ -180,6 +191,7 @@ export default function SignupPage() {
     track("signup_started");
     setError("");
     setBusy(true);
+    setStatusText("Redirecting to Google...");
     // Persist handle + claimToken right before Google redirects away so they
     // survive the round-trip back to /signup (which strips query params).
     if (username || claimToken) {
@@ -188,8 +200,8 @@ export default function SignupPage() {
     try {
       await startGoogleLogin(sdkRef.current); // navigates away
     } catch (e) {
-      // Temporary: the stack names the failing frame. Trim once sign-in works.
       setError(e.message);
+      setStatusText("");
       setBusy(false);
     }
   }
@@ -308,10 +320,12 @@ export default function SignupPage() {
               size={26}
               className="text-[var(--violet-lo)] animate-spin mx-auto mb-5"
             />
-            <h1 className="display-md text-[#0B0A1A] text-xl mb-1">
+            <h1 className="display-md text-[#0B0A1A] text-xl mb-1.5">
               Signing you in
             </h1>
-            <p className="text-sm text-[var(--muted)]">One moment.</p>
+            <p className="text-sm text-[var(--muted)]">
+              {statusText || "Verifying your Google sign-in..."}
+            </p>
           </div>
         )}
 
@@ -334,7 +348,7 @@ export default function SignupPage() {
               ) : (
                 <span className="text-base font-bold">G</span>
               )}
-              Continue with Google
+              {!ready ? "Preparing sign-in..." : "Continue with Google"}
             </button>
 
             <div className="mt-7 space-y-2.5">

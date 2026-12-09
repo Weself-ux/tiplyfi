@@ -80,12 +80,30 @@ function config() {
   };
 }
 
+let cachedSdkMod = null;
+let cachedTypesMod = null;
+
+async function loadSdkModules() {
+  if (cachedSdkMod && cachedTypesMod) {
+    return { sdkMod: cachedSdkMod, typesMod: cachedTypesMod };
+  }
+  const [sdkMod, typesMod] = await Promise.all([
+    import("@circle-fin/w3s-pw-web-sdk"),
+    import("@circle-fin/w3s-pw-web-sdk/dist/src/types"),
+  ]);
+  cachedSdkMod = sdkMod;
+  cachedTypesMod = typesMod;
+  return { sdkMod, typesMod };
+}
+
 /// Creates the SDK. onLoginComplete(error, result) fires after the OAuth
 /// redirect returns, so it must be wired before anything else happens.
+/// Pre-imports the types chunk in parallel so clicking Google never stalls
+/// on a second dynamic import before redirecting.
 export async function initSdk(onLoginComplete) {
-  const { W3SSdk } = await import("@circle-fin/w3s-pw-web-sdk");
+  const { sdkMod } = await loadSdkModules();
   // The callback is the second positional argument, not a config field.
-  return new W3SSdk(config(), onLoginComplete);
+  return new sdkMod.W3SSdk(config(), onLoginComplete);
 }
 
 /// The deviceId identifies this browser. Cached because fetching it opens an
@@ -162,7 +180,10 @@ export async function startGoogleLogin(sdk) {
 
   sdk.updateConfigs(config());
 
-  const types = await import("@circle-fin/w3s-pw-web-sdk/dist/src/types");
+  const types =
+    cachedTypesMod ||
+    (await import("@circle-fin/w3s-pw-web-sdk/dist/src/types"));
+  cachedTypesMod = types;
   const provider = types?.SocialLoginProvider?.GOOGLE;
   if (!provider) {
     throw new Error(

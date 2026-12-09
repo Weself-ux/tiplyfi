@@ -23,17 +23,36 @@ const USER_KEY = "tiplyfi_user";
   } catch {}
 })();
 
-export default function useSession() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+function readCachedSession() {
+  if (typeof window === "undefined") {
+    return { user: null, hasToken: false, raw: null };
+  }
+  try {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) return { user: null, hasToken: false, raw: null };
+    const stored = localStorage.getItem(USER_KEY);
+    if (!stored) return { user: null, hasToken: true, raw: null };
+    return { user: JSON.parse(stored), hasToken: true, raw: stored };
+  } catch {
+    try {
+      localStorage.removeItem(USER_KEY);
+    } catch {}
+    return { user: null, hasToken: Boolean(localStorage.getItem(TOKEN_KEY)), raw: null };
+  }
+}
 
-  // Hydrate from localStorage and verify with /api/auth/me.
-  // CRITICAL: When a fresh sign-in writes tiplyfi_token without tiplyfi_user
-  // yet, keep loading=true until /api/auth/me resolves so protected routes
-  // (/dashboard, /profile, /settings) never bounce the user back to /login.
+export default function useSession() {
+  const [initial] = useState(readCachedSession);
+  const [user, setUser] = useState(initial.user);
+  // If we already hydrated both token + user synchronously from localStorage
+  // (e.g. right after login), render protected pages on Frame 1 with zero
+  // spinner flash while /api/auth/me verifies quietly in the background.
+  // If a token exists without tiplyfi_user, keep loading=true until /api/auth/me
+  // resolves so protected routes never bounce the user back to /login.
+  const [loading, setLoading] = useState(initial.hasToken && !initial.user);
+
   useEffect(() => {
     let cancelled = false;
-    const stored = localStorage.getItem(USER_KEY);
     const token = localStorage.getItem(TOKEN_KEY);
 
     if (!token) {
@@ -41,16 +60,7 @@ export default function useSession() {
       return;
     }
 
-    let hydrated = false;
-    if (stored) {
-      try {
-        setUser(JSON.parse(stored));
-        setLoading(false);
-        hydrated = true;
-      } catch {
-        localStorage.removeItem(USER_KEY);
-      }
-    }
+    const hydrated = Boolean(initial.user);
 
     fetch("/api/auth/me", {
       headers: { Authorization: `Bearer ${token}` },
@@ -67,8 +77,14 @@ export default function useSession() {
         const data = await res.json();
         if (cancelled) return;
         if (data?.user) {
-          setUser(data.user);
-          localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+          const serialized = JSON.stringify(data.user);
+          // Skip redundant state update if the cached user is already identical.
+          if (serialized !== localStorage.getItem(USER_KEY)) {
+            localStorage.setItem(USER_KEY, serialized);
+            setUser(data.user);
+          } else if (!hydrated) {
+            setUser(data.user);
+          }
         }
       })
       .catch(() => {

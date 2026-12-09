@@ -12,26 +12,32 @@ export async function action({ request }) {
       return Response.json({ error: "Sign-in incomplete." }, { status: 400 });
     }
 
-    // Never trust the client's claim of who it is: the token must be proven
-    // against Circle before it can select a Weself account. listWallets is
-    // the check Circle's own tutorial uses — a new user simply has none yet,
-    // which still proves the token is valid.
-    try {
-      await listUserWallets(userToken);
-    } catch (err) {
-      console.error("Circle token check failed:", err.message);
-      return Response.json(
-        { error: "Sign-in failed."},
-        { status: 401 },
+    // Run Circle token verification and the Neon user lookup in parallel to
+    // cut one full round trip off sign-in. We STILL check Circle first and
+    // return 401 immediately if Circle rejects the token, never leaking DB rows.
+    const [walletCheck, userQuery] = await Promise.allSettled([
+      listUserWallets(userToken),
+      sql(
+        `SELECT id, full_name, username, email, wallet_address, weself_id, created_at
+           FROM users
+          WHERE auth_provider = $1 AND provider_subject_id = $2`,
+        [String(provider || "google").toLowerCase(), socialUserUUID],
+      ),
+    ]);
+
+    if (walletCheck.status === "rejected") {
+      console.error(
+        "Circle token check failed:",
+        walletCheck.reason?.message || walletCheck.reason,
       );
+      return Response.json({ error: "Sign-in failed." }, { status: 401 });
     }
 
-    const rows = await sql(
-      `SELECT id, full_name, username, email, wallet_address, weself_id, created_at
-         FROM users
-        WHERE auth_provider = $1 AND provider_subject_id = $2`,
-      [String(provider || "google").toLowerCase(), socialUserUUID],
-    );
+    if (userQuery.status === "rejected") {
+      throw userQuery.reason;
+    }
+
+    const rows = userQuery.value;
 
     if (rows.length === 0) {
       return Response.json({ registered: false, email: email || null });
